@@ -3,695 +3,905 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>Chain Reaction — Color Battle</title>
-<meta name="description" content="Explosive multiplayer chain reaction color battle. 2-4 players on one screen. Chain reactions cascade across the board!">
+<meta name="description" content="2–4 player explosive chain reaction board game. Place orbs, fill cells to critical mass, trigger cascading chain explosions. Pass-the-phone local multiplayer. No download required.">
+<meta name="keywords" content="chain reaction, color battle, board game, multiplayer, strategy, arcade, local coop">
+<meta property="og:title" content="Chain Reaction — Color Battle">
+<meta property="og:description" content="2–4 player chain reaction board game. Place orbs, fill to critical mass, watch chain explosions cascade. Pass-the-phone.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1C1510">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- CrazyGames SDK v3 — Required for submission -->
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+
 <style>
-/* ── Reset & Base ─────────────────────────────────────── */
+/* ══════════════════════════════════════════════════
+   CHAIN REACTION — DustyArcade UI
+   Palette: warm cream, tan, dark brick, gold — NO NEON
+   VHS tape / CRT monitor / vintage arcade energy
+   ══════════════════════════════════════════════════ */
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #1C1510;
+  --cream:   #F0E6D0;
+  --tan:     #C8A97E;
+  --brick:   #8B3A3A;
+  --brick-lt:#A04545;
+  --gold:    #C4973A;
+  --muted:   #6A5A47;
+  --surface: rgba(240,230,208,0.04);
+  --border:  rgba(200,169,126,0.2);
+}
+
 html, body {
-  height: 100%; overflow: hidden;
-  background: #080818;
-  color: #fff;
-  font-family: 'Nunito', sans-serif;
-  -webkit-font-smoothing: antialiased;
+  height: 100%;
+  background: var(--bg);
+  color: var(--cream);
+  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+  overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* ── Screen System ────────────────────────────────────── */
-.screen { display: none; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center; }
-.screen.active { display: flex; }
+/* Film grain canvas */
+#grain {
+  position: fixed; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.5;
+}
 
-/* ════════════════════════════════════════════════════════
+/* VHS scan line */
+.scan-line {
+  position: fixed; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(240,230,208,0.1) 50%, transparent 100%);
+  animation: da-scan 7s linear infinite;
+  pointer-events: none; z-index: 998;
+}
+@keyframes da-scan {
+  0%   { top: -2px; opacity: 0; }
+  4%   { opacity: 1; }
+  94%  { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+/* Screens */
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
+.screen.on { display: flex; }
+
+/* ══ OVERLAYS ══ */
+.overlay {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 800;
+}
+#loading { z-index: 900; }
+#ad-overlay { display: none; z-index: 850; background: rgba(28,21,16,0.97); }
+
+/* Loading */
+.ld-wrap { text-align: center; width: 260px; }
+.ld-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2rem; letter-spacing: 5px; color: var(--gold);
+  margin-bottom: 24px;
+}
+.ld-track { height: 2px; background: var(--border); margin-bottom: 10px; }
+.ld-bar   { height: 100%; background: var(--gold); width: 0; transition: width 0.3s ease; }
+.ld-msg   { font-size: 0.62rem; letter-spacing: 2px; color: var(--muted); }
+
+/* Ad overlay */
+.ad-wrap { text-align: center; }
+.ad-eyebrow { font-size: 0.62rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 8px; }
+.ad-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.2rem; letter-spacing: 4px; color: var(--tan);
+}
+
+/* Sound toggle (fixed, always visible) */
+#snd-btn {
+  position: fixed; top: 16px; right: 16px; z-index: 200;
+  width: 36px; height: 36px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted); font-size: 0.85rem;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.15s, color 0.15s;
+}
+#snd-btn:hover { border-color: var(--tan); color: var(--tan); }
+
+/* ══════════════════════════════════════
    MENU SCREEN
-════════════════════════════════════════════════════════ */
-#menu {
-  background: radial-gradient(ellipse at 50% -10%, #1f0a3a 0%, #080818 65%);
-  gap: 1.75rem;
-  padding: 2rem 1rem;
+   ══════════════════════════════════════ */
+#menu { background: var(--bg); padding: 0 20px; }
+
+.menu-wrap {
+  width: 100%; max-width: 580px;
+  display: flex; flex-direction: column;
 }
 
-/* Logo */
-.logo-wrap { text-align: center; }
-.logo-emoji {
-  display: block; font-size: 3.5rem; line-height: 1;
-  filter: drop-shadow(0 0 18px #FF2A5F) drop-shadow(0 0 36px #00E5FF);
-  animation: floaty 3s ease-in-out infinite;
+/* VHS tape header strip */
+.tape-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  background: rgba(240,230,208,0.03);
+  font-size: 0.6rem; letter-spacing: 2px; color: var(--muted);
 }
-.logo-title {
-  font-family: 'Bungee', cursive;
-  font-size: clamp(2.2rem, 8vw, 3.8rem);
-  line-height: 1; margin-top: 10px;
-  background: linear-gradient(135deg, #FF2A5F 0%, #9D00FF 40%, #00E5FF 70%, #00FF66 100%);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+.tape-center {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.85rem; letter-spacing: 4px; color: var(--gold);
 }
-.logo-sub {
-  display: inline-block; margin-top: 6px;
-  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
-  border-radius: 99px; padding: 4px 16px;
-  font-size: 0.7rem; font-weight: 900; letter-spacing: 3px; color: #888;
-  text-transform: uppercase;
-}
+.tape-sub { font-size: 0.55rem; opacity: 0.6; margin-top: 2px; }
 
-/* Card */
-.menu-card {
-  background: rgba(255,255,255,0.05);
-  border: 1.5px solid rgba(255,255,255,0.1);
-  border-radius: 20px; padding: 1.25rem;
-  width: 100%; max-width: 380px;
-  backdrop-filter: blur(10px);
+/* Main panel */
+.menu-panel {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 28px 28px 24px;
 }
-.card-label {
-  font-size: 0.65rem; font-weight: 900; letter-spacing: 2.5px;
-  text-transform: uppercase; color: #555; margin-bottom: 12px;
+.menu-eyebrow { font-size: 0.6rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 6px; }
+
+.menu-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3.8rem, 11vw, 6.5rem);
+  line-height: 0.88; letter-spacing: 3px;
+  color: var(--cream);
+  text-shadow: 4px 4px 0 var(--brick), 8px 8px 0 rgba(139,58,58,0.2);
+  margin-bottom: 4px;
 }
-.pcount-row { display: flex; gap: 10px; }
-.pcount-btn {
-  flex: 1; padding: 14px 10px;
-  background: rgba(255,255,255,0.06);
-  border: 1.5px solid rgba(255,255,255,0.1);
-  border-radius: 14px;
-  color: #888; font-family: 'Bungee', cursive; font-size: 1.5rem;
-  cursor: pointer; transition: all 0.15s;
+.menu-title-accent { color: var(--gold); }
+.menu-sub { font-size: 0.68rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 22px; }
+
+.menu-rule { height: 1px; background: var(--border); margin: 18px 0; }
+
+/* Player count */
+.setting-lbl { font-size: 0.6rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 10px; }
+.cnt-row { display: flex; gap: 8px; }
+.cnt-btn {
+  flex: 1; padding: 12px 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 2px;
+  cursor: pointer; transition: all 0.12s;
 }
-.pcount-btn.active {
-  border-color: var(--color);
-  color: var(--color);
-  background: rgba(var(--rgb), 0.12);
-  box-shadow: 0 0 16px rgba(var(--rgb), 0.25), inset 0 0 8px rgba(var(--rgb), 0.08);
-  transform: translateY(-2px);
-}
+.cnt-btn:hover { border-color: var(--tan); color: var(--tan); }
+.cnt-btn.sel   { border-color: var(--gold); background: rgba(196,151,58,0.1); color: var(--gold); }
 
 /* Start button */
 .start-btn {
-  width: 100%; max-width: 380px;
-  padding: 1.1rem; border: none; border-radius: 16px;
-  background: linear-gradient(135deg, #FF2A5F 0%, #9D00FF 100%);
-  color: #fff; font-family: 'Bungee', cursive;
-  font-size: 1.1rem; letter-spacing: 3px;
+  width: 100%; margin-top: 18px; padding: 15px 24px;
+  background: var(--brick); border: 1px solid var(--brick-lt);
+  color: var(--cream);
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; letter-spacing: 4px;
   cursor: pointer;
-  box-shadow: 0 4px 24px rgba(255,42,95,0.4), 0 0 48px rgba(157,0,255,0.15);
-  transition: transform 0.1s, box-shadow 0.1s;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: background 0.12s, transform 0.06s;
 }
-.start-btn:active { transform: scale(0.97); }
+.start-btn:hover  { background: var(--brick-lt); }
+.start-btn:active { transform: translateY(2px); }
 
-/* How-to chips */
-.chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 380px; }
-.chip {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 99px; padding: 5px 12px;
-  font-size: 0.68rem; font-weight: 800; color: #666;
+/* Info strip */
+.info-strip {
+  display: flex;
+  border: 1px solid var(--border); border-top: none;
 }
+.info-cell {
+  flex: 1; padding: 9px 14px;
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.info-cell:last-child { border-right: none; }
+.info-lbl { font-size: 0.56rem; letter-spacing: 2px; color: var(--muted); }
+.info-val { font-size: 0.82rem; font-weight: 700; color: var(--tan); }
 
-/* ════════════════════════════════════════════════════════
+/* How-to rows */
+.howto { margin-top: 18px; display: flex; flex-direction: column; gap: 5px; }
+.howto-row {
+  display: flex; align-items: baseline; gap: 10px;
+  font-size: 0.68rem; color: var(--muted);
+}
+.howto-num { color: var(--brick-lt); font-weight: 700; font-size: 0.6rem; flex-shrink: 0; }
+
+/* ══════════════════════════════════════
    GAME SCREEN
-════════════════════════════════════════════════════════ */
-#game { background: #080818; justify-content: flex-start; }
+   ══════════════════════════════════════ */
+#game { background: var(--bg); justify-content: flex-start; }
 
 /* Top bar */
-.topbar {
-  width: 100%; padding: 10px 14px;
-  display: flex; align-items: center; justify-content: space-between;
-  border-bottom: 1px solid rgba(255,255,255,0.05);
-  background: rgba(0,0,0,0.4); flex-shrink: 0;
+.gbar {
+  width: 100%; padding: 8px 14px;
+  display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(200,169,126,0.12);
+  background: rgba(0,0,0,0.25); flex-shrink: 0;
 }
-.topbar-title {
-  font-family: 'Bungee', cursive;
-  font-size: 0.75rem; letter-spacing: 3px; color: #333;
+.gbar-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 0.82rem; letter-spacing: 4px; color: var(--muted);
+  flex-shrink: 0;
 }
-.player-tabs { display: flex; gap: 6px; }
+.gbar-rail { display: flex; gap: 5px; flex: 1; justify-content: center; flex-wrap: wrap; }
 .ptab {
   display: flex; align-items: center; gap: 5px;
-  padding: 5px 10px; border-radius: 99px; border: 1.5px solid;
-  font-size: 0.65rem; font-weight: 900;
-  transition: all 0.2s; opacity: 0.3;
+  padding: 3px 9px; border: 1px solid;
+  font-size: 0.6rem; font-weight: 700; letter-spacing: 1px;
+  opacity: 0.3; transition: opacity 0.2s;
 }
-.ptab.mine { opacity: 1; box-shadow: 0 0 10px currentColor; }
-.ptab-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
-.quit-btn {
-  background: none; border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 8px; color: #555; padding: 5px 9px;
-  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.65rem;
-  cursor: pointer; letter-spacing: 1px; transition: border-color 0.2s;
+.ptab.cur { opacity: 1; }
+.ptab-pip { width: 6px; height: 6px; flex-shrink: 0; }
+.ptab-n   { font-size: 0.55rem; opacity: 0.65; }
+.gbar-quit {
+  background: transparent; border: 1px solid rgba(139,58,58,0.35);
+  color: var(--brick-lt); padding: 3px 9px;
+  font-family: 'IBM Plex Mono', monospace; font-size: 0.6rem; font-weight: 700;
+  letter-spacing: 1px; cursor: pointer; flex-shrink: 0;
+  transition: border-color 0.15s, color 0.15s;
 }
-.quit-btn:hover { border-color: #FF2A5F; color: #FF2A5F; }
+.gbar-quit:hover { border-color: var(--brick-lt); color: var(--cream); }
 
-/* Grid area */
-.grid-area {
+/* Game field */
+.gfield {
   flex: 1; display: flex; align-items: center; justify-content: center;
-  padding: 10px; width: 100%;
+  padding: 10px; width: 100%; overflow: hidden;
 }
-#grid { display: grid; }
+
+/* Grid */
+#grid { display: grid; position: relative; }
+
+/* Cell */
 .cell {
-  border-radius: 9px; cursor: pointer; position: relative;
+  background: rgba(240,230,208,0.03);
+  border: 1px solid rgba(200,169,126,0.09);
+  cursor: pointer; position: relative;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,0.035);
-  border: 1px solid rgba(255,255,255,0.055);
-  transition: transform 0.08s, background 0.25s, box-shadow 0.25s, border-color 0.25s;
-  overflow: hidden;
+  transition: background 0.22s, border-color 0.22s;
 }
-.cell:hover:not(.dead) { transform: scale(1.06); z-index: 2; }
-.cell:active:not(.dead) { transform: scale(0.93); }
+.cell:hover:not(.lk) { background: rgba(240,230,208,0.065); }
+.cell:active:not(.lk) { transform: scale(0.9); transition: transform 0.05s; }
+.cell.bang { animation: cellbang 0.3s ease forwards; }
+
+@keyframes cellbang {
+  0%  { background: rgba(240,230,208,0.03);  transform: scale(1);    }
+  28% { background: rgba(240,230,208,0.82);  transform: scale(1.28); }
+  65% { background: rgba(240,230,208,0.22);  transform: scale(1.08); }
+  100%{ background: rgba(240,230,208,0.03);  transform: scale(1);    }
+}
 
 /* Orb container */
-.orbs {
+.orb-wrap {
   display: flex; flex-wrap: wrap;
   align-items: center; justify-content: center;
-  gap: 3px; padding: 16%;
+  gap: 3px; padding: 15%;
   width: 100%; height: 100%;
 }
 .orb {
   border-radius: 50%; flex-shrink: 0;
-  background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.88), var(--oc));
-  box-shadow: 0 0 5px var(--oc), 0 0 10px var(--oc);
-  animation: orbIn 0.22s cubic-bezier(0.175,0.885,0.32,1.275) both;
+  animation: orbin 0.19s cubic-bezier(0.175,0.885,0.32,1.275) both;
 }
-.orbs.c1 .orb { width: 54%; aspect-ratio: 1; }
-.orbs.c2 .orb { width: 41%; aspect-ratio: 1; }
-.orbs.c3 .orb { width: 36%; aspect-ratio: 1; }
-.orbs.c4 .orb { width: 33%; aspect-ratio: 1; }
+.orb-wrap.c1 .orb { width: 52%; aspect-ratio: 1; }
+.orb-wrap.c2 .orb { width: 41%; aspect-ratio: 1; }
+.orb-wrap.c3 .orb { width: 36%; aspect-ratio: 1; }
+.orb-wrap.c4 .orb { width: 32%; aspect-ratio: 1; }
 
-/* Cell states */
-.cell.exploding { animation: cellBang 0.32s ease forwards; }
-
-/* ── Animations ─────────────────────────────────────── */
-@keyframes orbIn {
-  from { transform: scale(0) rotate(-45deg); opacity: 0; }
+@keyframes orbin {
+  from { transform: scale(0) rotate(-30deg); opacity: 0; }
   to   { transform: scale(1) rotate(0deg);   opacity: 1; }
 }
-@keyframes cellBang {
-  0%   { transform: scale(1);    background: rgba(255,255,255,0.04); }
-  25%  { transform: scale(1.35); background: rgba(255,255,255,0.95); }
-  55%  { transform: scale(1.12); background: rgba(255,255,255,0.35); }
-  100% { transform: scale(1);    background: rgba(255,255,255,0.04); }
+
+/* Turn tag */
+#ttag {
+  position: fixed; top: 46px; left: 50%;
+  transform: translateX(-50%) translateY(-36px);
+  padding: 5px 16px; border: 1px solid;
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 2px;
+  pointer-events: none; white-space: nowrap; z-index: 100; opacity: 0;
+  transition: transform 0.24s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.24s;
 }
-@keyframes floaty   { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
-@keyframes slideDown { from{opacity:0;transform:translateX(-50%) translateY(-30px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
-@keyframes slideUp  { from{transform:translateX(-50%) translateY(0)} to{transform:translateX(-50%) translateY(-30px)} }
-@keyframes confettiDrop { 0%{opacity:1;transform:translateY(0) rotate(0)} 100%{opacity:0;transform:translateY(110vh) rotate(720deg)} }
-@keyframes winPop { from{transform:scale(0.5);opacity:0} to{transform:scale(1);opacity:1} }
+#ttag.on { transform: translateX(-50%) translateY(0); opacity: 1; }
 
-/* Turn banner */
-#turn-banner {
-  position: fixed; top: 52px; left: 50%; transform: translateX(-50%) translateY(-50px);
-  padding: 7px 20px; border-radius: 99px; border: 1.5px solid;
-  font-weight: 900; font-size: 0.8rem; letter-spacing: 0.5px;
-  pointer-events: none; z-index: 99; white-space: nowrap;
-  opacity: 0; transition: none;
-}
-#turn-banner.show { animation: slideDown 0.28s cubic-bezier(0.175,0.885,0.32,1.275) forwards; }
-#turn-banner.hide { animation: slideUp 0.2s ease forwards; }
-
-/* Orb count badge on player tabs */
-.ptab-count { font-size: 0.6rem; opacity: 0.65; }
-
-/* ════════════════════════════════════════════════════════
+/* ══════════════════════════════════════
    WIN SCREEN
-════════════════════════════════════════════════════════ */
-#win {
-  background: radial-gradient(ellipse at 50% -10%, #1f0a3a 0%, #080818 65%);
-  gap: 1.2rem; padding: 2rem;
-}
-.win-content { text-align: center; animation: winPop 0.4s cubic-bezier(0.175,0.885,0.32,1.275); }
-.win-trophy { font-size: 4rem; display: block; filter: drop-shadow(0 0 20px gold); animation: floaty 2s ease-in-out infinite; }
-.win-lbl { font-size: 0.68rem; font-weight: 900; letter-spacing: 3px; color: #555; margin: 12px 0 6px; text-transform: uppercase; }
-.win-name { font-family: 'Bungee', cursive; font-size: clamp(2.2rem,9vw,3.5rem); line-height: 1; }
-.win-sub { font-weight: 800; font-size: 0.82rem; color: #555; margin-top: 6px; }
-.win-word-lbl { font-size: 0.65rem; font-weight: 800; color: #444; letter-spacing: 2px; margin-top: 10px; }
+   ══════════════════════════════════════ */
+#win { background: var(--bg); }
 
-.win-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.win-btn {
-  padding: 0.9rem 1.6rem; border-radius: 14px; border: none; cursor: pointer;
-  font-family: 'Bungee', cursive; font-size: 0.9rem; letter-spacing: 2px;
-  transition: transform 0.1s;
+.win-panel {
+  width: 100%; max-width: 460px; margin: 20px;
+  text-align: center; padding: 36px 28px;
+  border: 1px solid var(--border); background: var(--surface);
 }
-.win-btn:active { transform: scale(0.96); }
-.win-btn.play { background: linear-gradient(135deg, #00FF66, #00E5FF); color: #000; box-shadow: 0 4px 20px rgba(0,255,102,0.3); }
-.win-btn.menu { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+.win-sys { font-size: 0.62rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 24px; }
+.win-badge {
+  width: 68px; height: 68px; border: 2px solid;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 14px;
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 2px;
+}
+.win-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.4rem, 8vw, 4.2rem);
+  letter-spacing: 4px; line-height: 1; margin-bottom: 4px;
+}
+.win-cap { font-size: 0.65rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 28px; }
+.win-blink {
+  font-size: 0.62rem; letter-spacing: 2px; color: rgba(106,90,71,0.5);
+  margin-bottom: 22px;
+  animation: wblink 1.4s step-end infinite;
+}
+@keyframes wblink { 0%,100%{opacity:1} 50%{opacity:0} }
+.win-btns { display: flex; gap: 12px; justify-content: center; }
+.wbtn {
+  padding: 11px 24px; border: 1px solid;
+  background: transparent;
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 3px;
+  cursor: pointer; transition: all 0.12s;
+}
+.wbtn-p { background: var(--brick); border-color: var(--brick-lt); color: var(--cream); }
+.wbtn-p:hover { background: var(--brick-lt); }
+.wbtn-g { border-color: var(--border); color: var(--muted); }
+.wbtn-g:hover { border-color: var(--tan); color: var(--tan); }
 
 /* Confetti */
-.cf { position: fixed; border-radius: 2px; pointer-events: none; animation: confettiDrop linear forwards; }
+.cf {
+  position: fixed; pointer-events: none; border-radius: 1px;
+  animation: cfall linear forwards;
+}
+@keyframes cfall {
+  from { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
+  to   { transform: translateY(110vh)  rotate(540deg); opacity: 0; }
+}
+
+/* ── Mobile tweaks ── */
+@media (max-width: 460px) {
+  .tape-hdr { font-size: 0.55rem; padding: 7px 12px; }
+  .menu-panel { padding: 18px 16px 16px; }
+  .menu-title { text-shadow: 3px 3px 0 var(--brick), 5px 5px 0 rgba(139,58,58,0.2); }
+  .howto { display: none; }
+  .info-lbl { font-size: 0.5rem; }
+}
 </style>
 </head>
 <body>
 
-<!-- ═══════════════ MENU ═══════════════ -->
-<div id="menu" class="screen active">
-  <div class="logo-wrap">
-    <span class="logo-emoji">💥</span>
-    <div class="logo-title">CHAIN REACTION</div>
-    <span class="logo-sub">COLOR BATTLE</span>
-  </div>
+<!-- Film grain overlay -->
+<canvas id="grain" aria-hidden="true"></canvas>
 
-  <div class="menu-card">
-    <div class="card-label">How many players?</div>
-    <div class="pcount-row" id="pcount-row">
-      <button class="pcount-btn" data-n="2" style="--color:#FF2A5F;--rgb:255,42,95">2</button>
-      <button class="pcount-btn" data-n="3" style="--color:#00E5FF;--rgb:0,229,255">3</button>
-      <button class="pcount-btn" data-n="4" style="--color:#00FF66;--rgb:0,255,102">4</button>
-    </div>
-  </div>
+<!-- VHS scan line -->
+<div class="scan-line" aria-hidden="true"></div>
 
-  <button class="start-btn" id="start-btn">⚡ START BATTLE</button>
+<!-- Sound toggle — always on top -->
+<button id="snd-btn" aria-label="Toggle sound" title="Sound off">🔇</button>
 
-  <div class="chips">
-    <div class="chip">💡 Click a cell to place your orb</div>
-    <div class="chip">💥 Fill it up → EXPLOSION!</div>
-    <div class="chip">🔗 Chains cascade across board</div>
-    <div class="chip">🏆 Wipe out all opponents to win</div>
-    <div class="chip">📱 Pass the phone between turns</div>
+<!-- ══════════ LOADING ══════════ -->
+<div id="loading" class="overlay">
+  <div class="ld-wrap">
+    <div class="ld-logo">CHAIN REACTION</div>
+    <div class="ld-track"><div class="ld-bar" id="ld-bar"></div></div>
+    <div class="ld-msg"  id="ld-msg">LOADING...</div>
   </div>
 </div>
 
-<!-- ═══════════════ GAME ═══════════════ -->
-<div id="game" class="screen">
-  <div class="topbar">
-    <div class="topbar-title">CHAIN REACTION</div>
-    <div class="player-tabs" id="ptabs"></div>
-    <button class="quit-btn" id="quit-btn">✕ QUIT</button>
+<!-- ══════════ AD OVERLAY ══════════ -->
+<div id="ad-overlay" class="overlay">
+  <div class="ad-wrap">
+    <div class="ad-eyebrow">// BREAK //</div>
+    <div class="ad-title">AD PLAYING</div>
   </div>
-  <div class="grid-area">
+</div>
+
+<!-- ══════════ MENU ══════════ -->
+<div id="menu" class="screen">
+  <div class="menu-wrap">
+
+    <!-- VHS tape header -->
+    <div class="tape-hdr">
+      <div>
+        <div>VOL.1 · SIDE A</div>
+        <div class="tape-sub">ARCADE COLLECTIVE</div>
+      </div>
+      <div class="tape-center">■ CHAIN REACTION ■</div>
+      <div style="text-align:right">
+        <div>2–4 PLAYERS</div>
+        <div class="tape-sub">LOCAL BATTLE</div>
+      </div>
+    </div>
+
+    <!-- Main content panel -->
+    <div class="menu-panel">
+      <div class="menu-eyebrow">◼ NOW PLAYING ◼</div>
+      <h1 class="menu-title">CHAIN<br><span class="menu-title-accent">REACTION</span></h1>
+      <div class="menu-sub">COLOR BATTLE</div>
+
+      <div class="menu-rule"></div>
+
+      <div class="setting-lbl">// SELECT NUMBER OF PLAYERS</div>
+      <div class="cnt-row" id="cnt-row">
+        <button class="cnt-btn sel" data-n="2">2</button>
+        <button class="cnt-btn"     data-n="3">3</button>
+        <button class="cnt-btn"     data-n="4">4</button>
+      </div>
+
+      <button class="start-btn" id="start-btn">
+        <span>INSERT COIN TO PLAY</span>
+        <span>▶</span>
+      </button>
+    </div>
+
+    <!-- Stats strip -->
+    <div class="info-strip">
+      <div class="info-cell">
+        <span class="info-lbl">GRID SIZE</span>
+        <span class="info-val">9 × 9</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-lbl">GAME MODE</span>
+        <span class="info-val">BATTLE</span>
+      </div>
+      <div class="info-cell">
+        <span class="info-lbl">CONNECTION</span>
+        <span class="info-val">LOCAL</span>
+      </div>
+    </div>
+
+    <!-- How to play -->
+    <div class="howto">
+      <div class="howto-row"><span class="howto-num">01.</span>Click empty or your own cell to place an orb</div>
+      <div class="howto-row"><span class="howto-num">02.</span>Fill a cell to critical mass — it explodes</div>
+      <div class="howto-row"><span class="howto-num">03.</span>Explosions spread to neighbours, chain reactions cascade</div>
+      <div class="howto-row"><span class="howto-num">04.</span>Last colour on the board wins</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════ GAME ══════════ -->
+<div id="game" class="screen">
+  <div class="gbar">
+    <div class="gbar-title">CHAIN REACTION</div>
+    <div class="gbar-rail" id="gbar-rail"></div>
+    <button class="gbar-quit" id="quit-btn">[ESC]</button>
+  </div>
+  <div class="gfield" id="gfield">
     <div id="grid"></div>
   </div>
-  <div id="turn-banner"></div>
+  <div id="ttag"></div>
 </div>
 
-<!-- ═══════════════ WIN ═══════════════ -->
+<!-- ══════════ WIN ══════════ -->
 <div id="win" class="screen">
-  <div class="win-content">
-    <span class="win-trophy">🏆</span>
-    <div class="win-lbl">Winner</div>
-    <div class="win-name" id="win-name">Player 1</div>
-    <div class="win-sub">conquered the board!</div>
-  </div>
-  <div class="win-btns">
-    <button class="win-btn play" id="again-btn">⚡ Play Again</button>
-    <button class="win-btn menu"  id="menu-btn">🏠 Menu</button>
+  <div class="win-panel">
+    <div class="win-sys">// GAME OVER //</div>
+    <div class="win-badge" id="win-badge">P1</div>
+    <div class="win-name"  id="win-name">PLAYER 1</div>
+    <div class="win-cap">CONQUERS THE BOARD</div>
+    <div class="win-blink">[ PRESS START TO CONTINUE ]</div>
+    <div class="win-btns">
+      <button class="wbtn wbtn-p" id="again-btn">▶ PLAY AGAIN</button>
+      <button class="wbtn wbtn-g" id="menu-btn">MENU</button>
+    </div>
   </div>
 </div>
 
 <script>
-// ══════════════════════════════════════════════════════════
+'use strict';
+// ══════════════════════════════════════════════════════
 //  CHAIN REACTION — Color Battle
-//  Pure HTML/CSS/JS · No dependencies · Single file
-// ══════════════════════════════════════════════════════════
+//  UI: DustyArcade (VHS/CRT arcade aesthetic)
+//  Grid: 9×9  |  Players: 2–4  |  CrazyGames SDK v3
+// ══════════════════════════════════════════════════════
 
-// ── Config ────────────────────────────────────────────────
-const ROWS = 8;
-const COLS = 7;
-const DELAY_PLACE   = 80;   // ms after placing
-const DELAY_EXPLODE = 170;  // ms per explosion step
-const DELAY_SPREAD  = 95;   // ms after spreading
+// ── CrazyGames SDK wrapper (graceful fallback) ────────
+const CG = {
+  async init() {
+    try { await window.CrazyGames?.SDK?.init(); } catch(e) {}
+  },
+  loadStart(){ try { CrazyGames.SDK.game.sdkGameLoadingStart(); } catch(e){} },
+  loadStop() { try { CrazyGames.SDK.game.sdkGameLoadingStop();  } catch(e){} },
+  gpStart()  { try { CrazyGames.SDK.game.gameplayStart(); } catch(e){} },
+  gpStop()   { try { CrazyGames.SDK.game.gameplayStop();  } catch(e){} },
+  async midAd() {
+    return new Promise(resolve => {
+      try {
+        show('ad-overlay');
+        pauseAudio();
+        CrazyGames.SDK.ad.requestAd('midgame', {
+          adFinished: () => { hide('ad-overlay'); resolve(); },
+          adError:    () => { hide('ad-overlay'); resolve(); },
+          adStarted:  () => {},
+        });
+      } catch(e) { hide('ad-overlay'); resolve(); }
+    });
+  }
+};
 
-const PLAYERS = [
-  { name:'Player 1', color:'#FF2A5F', rgb:'255,42,95',  glow:'rgba(255,42,95,0.55)'   },
-  { name:'Player 2', color:'#00E5FF', rgb:'0,229,255',  glow:'rgba(0,229,255,0.55)'   },
-  { name:'Player 3', color:'#00FF66', rgb:'0,255,102',  glow:'rgba(0,255,102,0.55)'   },
-  { name:'Player 4', color:'#FFD700', rgb:'255,215,0',  glow:'rgba(255,215,0,0.55)'   },
+// ── Config ────────────────────────────────────────────
+const ROWS = 9, COLS = 9, GAP = 4;
+const DELAY_PLACE = 70, DELAY_BANG = 165, DELAY_SPREAD = 90;
+
+const P = [
+  { name:'PLAYER 1', sh:'P1', c:'#C95555', rgb:'201,85,85'   },
+  { name:'PLAYER 2', sh:'P2', c:'#4A8EC8', rgb:'74,142,200'  },
+  { name:'PLAYER 3', sh:'P3', c:'#5AA96A', rgb:'90,169,106'  },
+  { name:'PLAYER 4', sh:'P4', c:'#C4973A', rgb:'196,151,58'  },
 ];
 
-// ── State ─────────────────────────────────────────────────
-let grid = [];          // grid[r][c] = { owner: -1..3, count: 0..n }
-let numPlayers = 2;
-let curPlayer  = 0;
-let moveCounts = [];    // how many times each player has placed
-let gameOver   = false;
-let animating  = false;
+// ── State ─────────────────────────────────────────────
+let G=[], nP=2, cur=0, moves=[], over=false, busy=false, muted=true, sel=2;
 
-// ── Utils ─────────────────────────────────────────────────
-const delay = ms => new Promise(r => setTimeout(r, ms));
+// ── Util ──────────────────────────────────────────────
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function show(id){ document.getElementById(id).style.display='flex'; }
+function hide(id){ document.getElementById(id).style.display='none';  }
 
-function getCM(r, c) {           // Critical Mass = number of neighbors
-  let n = 0;
-  if (r > 0)       n++;
-  if (r < ROWS-1)  n++;
-  if (c > 0)       n++;
-  if (c < COLS-1)  n++;
+function cm(r,c){
+  let n=0;
+  if(r>0)n++; if(r<ROWS-1)n++;
+  if(c>0)n++; if(c<COLS-1)n++;
   return n;
 }
-
-function nbors(r, c) {           // Get valid neighbors
-  const list = [];
-  if (r > 0)       list.push([r-1, c]);
-  if (r < ROWS-1)  list.push([r+1, c]);
-  if (c > 0)       list.push([r, c-1]);
-  if (c < COLS-1)  list.push([r, c+1]);
-  return list;
+function nb(r,c){
+  const a=[];
+  if(r>0)a.push([r-1,c]); if(r<ROWS-1)a.push([r+1,c]);
+  if(c>0)a.push([r,c-1]); if(c<COLS-1)a.push([r,c+1]);
+  return a;
 }
+function cel(r,c){ return document.querySelector(`[data-r="${r}"][data-c="${c}"]`); }
 
-function cellEl(r, c) { return document.querySelector(`[data-r="${r}"][data-c="${c}"]`); }
+// ── Audio ─────────────────────────────────────────────
+let _ac=null;
+function ac(){ return _ac||=new(window.AudioContext||window.webkitAudioContext)(); }
+function pauseAudio(){ try{ _ac?.suspend(); }catch(e){} }
+function resumeAudio(){ if(!muted){ try{ ac().resume(); }catch(e){} } }
 
-// ── Sound (Web Audio API) ─────────────────────────────────
-let audioCtx = null;
-function getAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  return audioCtx;
+function beep(f,t,v,d,f2){
+  if(muted)return;
+  try{
+    const ctx=ac(); ctx.resume();
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type=t||'sine';
+    o.frequency.setValueAtTime(f,ctx.currentTime);
+    if(f2)o.frequency.exponentialRampToValueAtTime(f2,ctx.currentTime+d);
+    g.gain.setValueAtTime(v,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+d);
+    o.connect(g);g.connect(ctx.destination);
+    o.start();o.stop(ctx.currentTime+d);
+  }catch(e){}
 }
-function beep(freq, type, vol, duration, rampTo) {
-  try {
-    const ctx = getAudio();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, ctx.currentTime);
-    if (rampTo) o.frequency.exponentialRampToValueAtTime(rampTo, ctx.currentTime + duration);
-    g.gain.setValueAtTime(vol, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + duration);
-  } catch(e){}
-}
-function sfxPlace()   { beep(520, 'sine',     0.08, 0.12, 680); }
-function sfxExplode() { beep(180, 'sawtooth', 0.12, 0.28, 55); }
-function sfxWin()     {
-  [440,554,659,880].forEach((f,i) => setTimeout(() => beep(f,'sine',0.12,0.3), i*130));
-}
+const sfxPlace  =()=>beep(400,'sine',0.07,0.1,540);
+const sfxBang   =()=>beep(140,'sawtooth',0.1,0.22,48);
+const sfxWin    =()=>[440,554,659,880].forEach((f,i)=>setTimeout(()=>beep(f,'sine',0.09,0.26),i*105));
 
-// ── Grid Init ─────────────────────────────────────────────
-function initGrid() {
-  grid = Array.from({length:ROWS}, () =>
-    Array.from({length:COLS}, () => ({owner:-1, count:0}))
-  );
-}
-
-// ── Render Grid DOM ───────────────────────────────────────
-function buildGrid() {
-  const el = document.getElementById('grid');
-  el.innerHTML = '';
-  el.style.gridTemplateColumns = `repeat(${COLS}, 1fr)`;
-
-  const area  = el.parentElement;
-  const maxW  = Math.min(area.clientWidth  - 24, 700);
-  const maxH  = area.clientHeight - 24;
-  const cW    = Math.floor((maxW - (COLS-1)*5) / COLS);
-  const cH    = Math.floor((maxH - (ROWS-1)*5) / ROWS);
-  const cSize = Math.max(38, Math.min(cW, cH, 90));
-
-  el.style.width  = `${cSize*COLS + (COLS-1)*5}px`;
-  el.style.height = `${cSize*ROWS + (ROWS-1)*5}px`;
-  el.style.gap    = '5px';
-
-  for (let r=0; r<ROWS; r++) {
-    for (let c=0; c<COLS; c++) {
-      const d = document.createElement('div');
-      d.className = 'cell';
-      d.dataset.r = r; d.dataset.c = c;
-      d.style.width = d.style.height = cSize + 'px';
-      d.onclick = () => handleClick(r, c);
-      el.appendChild(d);
+// ── Film grain ────────────────────────────────────────
+(()=>{
+  const cv=document.getElementById('grain');
+  const cx=cv.getContext('2d');
+  const rs=()=>{ cv.width=innerWidth; cv.height=innerHeight; };
+  rs(); addEventListener('resize',rs);
+  const draw=()=>{
+    const{width:w,height:h}=cv;
+    const d=cx.createImageData(w,h);
+    for(let i=0;i<d.data.length;i+=4){
+      const v=Math.random()*80|0;
+      d.data[i]=v; d.data[i+1]=v*0.9|0; d.data[i+2]=v*0.8|0; d.data[i+3]=28+Math.random()*18|0;
     }
+    cx.putImageData(d,0,0);
+    requestAnimationFrame(draw);
+  };
+  draw();
+})();
+
+// ── Screens ───────────────────────────────────────────
+function showScr(id){
+  ['menu','game','win'].forEach(s=>{
+    const el=document.getElementById(s);
+    el.classList.toggle('on', s===id);
+  });
+}
+
+// ── Grid init ─────────────────────────────────────────
+function initG(){
+  G=Array.from({length:ROWS},()=>Array.from({length:COLS},()=>({o:-1,n:0})));
+}
+
+// ── Build DOM ─────────────────────────────────────────
+function buildGrid(){
+  const el=document.getElementById('grid');
+  el.innerHTML='';
+  el.style.gridTemplateColumns=`repeat(${COLS},1fr)`;
+  el.style.gap=GAP+'px';
+
+  const field=document.getElementById('gfield');
+  const mxW=Math.min(field.clientWidth-20,660);
+  const mxH=field.clientHeight-20;
+  const cW=Math.floor((mxW-(COLS-1)*GAP)/COLS);
+  const cH=Math.floor((mxH-(ROWS-1)*GAP)/ROWS);
+  const cs=Math.max(32,Math.min(cW,cH,86));
+
+  el.style.width =`${cs*COLS+(COLS-1)*GAP}px`;
+  el.style.height=`${cs*ROWS+(ROWS-1)*GAP}px`;
+
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const d=document.createElement('div');
+    d.className='cell'; d.dataset.r=r; d.dataset.c=c;
+    d.style.width=d.style.height=cs+'px';
+    d.addEventListener('pointerup',()=>tap(r,c));
+    el.appendChild(d);
   }
-  refreshAllCells();
+  drawAll();
 }
 
-// ── Cell Visual Update ────────────────────────────────────
-function refreshCell(r, c) {
-  const d = cellEl(r, c);
-  if (!d) return;
-  const {owner, count} = grid[r][c];
-
-  if (owner < 0 || count === 0) {
-    d.innerHTML = '';
-    d.style.cssText = `width:${d.style.width};height:${d.style.height};
-      background:rgba(255,255,255,0.035);border:1px solid rgba(255,255,255,0.055);
-      box-shadow:none;border-radius:9px;cursor:pointer;position:relative;
-      display:flex;align-items:center;justify-content:center;overflow:hidden;
-      transition:transform 0.08s,background 0.25s,box-shadow 0.25s,border-color 0.25s`;
-    return;
+// ── Draw cell ─────────────────────────────────────────
+function drawCell(r,c){
+  const d=cel(r,c); if(!d)return;
+  const{o,n}=G[r][c];
+  if(o<0||n===0){
+    d.style.background='rgba(240,230,208,0.03)';
+    d.style.borderColor='rgba(200,169,126,0.09)';
+    d.style.boxShadow='';
+    d.innerHTML=''; return;
   }
+  const p=P[o];
+  d.style.background  =`rgba(${p.rgb},0.11)`;
+  d.style.borderColor =`rgba(${p.rgb},0.4)`;
+  d.style.boxShadow   =`inset 0 0 8px rgba(${p.rgb},0.1)`;
 
-  const p = PLAYERS[owner];
-  d.style.background   = `rgba(${p.rgb},0.11)`;
-  d.style.borderColor  = `rgba(${p.rgb},0.35)`;
-  d.style.boxShadow    = `inset 0 0 14px ${p.glow}, 0 0 6px rgba(${p.rgb},0.2)`;
-
-  // Build orbs
-  const clamp = Math.min(count, 4);
-  const grp = document.createElement('div');
-  grp.className = `orbs c${clamp}`;
-  for (let i=0; i<clamp; i++) {
-    const orb = document.createElement('div');
-    orb.className = 'orb';
-    orb.style.setProperty('--oc', p.color);
-    orb.style.animationDelay = i*28 + 'ms';
-    grp.appendChild(orb);
+  const cnt=Math.min(n,4);
+  const w=document.createElement('div');
+  w.className=`orb-wrap c${cnt}`;
+  for(let i=0;i<cnt;i++){
+    const o=document.createElement('div');
+    o.className='orb';
+    o.style.animationDelay=i*22+'ms';
+    // Radial gradient: bright center → player color. Subtle glow only on border.
+    o.style.background=`radial-gradient(circle at 33% 28%, rgba(255,255,255,0.7) 0%, ${p.c} 65%)`;
+    o.style.boxShadow=`0 0 3px ${p.c}60`;
+    w.appendChild(o);
   }
-  // If count > 4 (shouldn't normally happen), just show number
-  if (count > 4) {
-    grp.innerHTML = '';
-    grp.style.cssText = `font-family:Bungee,cursive;font-size:1rem;color:${p.color};display:flex;align-items:center;justify-content:center;width:100%;height:100%`;
-    grp.textContent = count;
-  }
-  d.innerHTML = '';
-  d.appendChild(grp);
+  d.innerHTML=''; d.appendChild(w);
 }
+function drawAll(){ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)drawCell(r,c); }
 
-function refreshAllCells() {
-  for (let r=0; r<ROWS; r++)
-    for (let c=0; c<COLS; c++)
-      refreshCell(r, c);
-}
+// ── Player rail ───────────────────────────────────────
+function updateRail(){
+  const rail=document.getElementById('gbar-rail');
+  rail.innerHTML='';
+  for(let i=0;i<nP;i++){
+    const p=P[i];
+    const tot=G.flat().filter(c=>c.o===i).reduce((s,c)=>s+c.n,0);
+    const alive=tot>0||moves[i]===0;
+    const t=document.createElement('div');
+    t.className='ptab'+(i===cur?' cur':'');
+    t.style.borderColor=alive?p.c:'#3A2A1A';
+    t.style.color      =alive?p.c:'#3A2A1A';
 
-// ── Player Tab Bar ────────────────────────────────────────
-function renderTabs() {
-  const el = document.getElementById('ptabs');
-  el.innerHTML = '';
-  for (let i=0; i<numPlayers; i++) {
-    const p = PLAYERS[i];
-    const orbCount = grid.flat().filter(cell => cell.owner===i).reduce((s,cell)=>s+cell.count, 0);
-    const alive = orbCount > 0 || moveCounts[i] === 0;
-    const tab = document.createElement('div');
-    tab.className = 'ptab' + (i===curPlayer?' mine':'');
-    tab.style.borderColor = alive ? p.color : '#333';
-    tab.style.color       = alive ? p.color : '#333';
-    tab.innerHTML = `<span class="ptab-dot" style="background:${alive?p.color:'#333'};box-shadow:none"></span>
-                     P${i+1} <span class="ptab-count">${orbCount}</span>`;
-    el.appendChild(tab);
+    const pip=document.createElement('div');
+    pip.className='ptab-pip';
+    pip.style.background=alive?p.c:'#3A2A1A';
+    t.appendChild(pip);
+    t.append(p.sh+' ');
+    const cnt=document.createElement('span');
+    cnt.className='ptab-n'; cnt.textContent=tot;
+    t.appendChild(cnt);
+    rail.appendChild(t);
   }
 }
 
-// ── Turn Banner ───────────────────────────────────────────
-let bannerTimer = null;
-function showBanner(text, color, glow) {
-  const b = document.getElementById('turn-banner');
-  b.className = '';
-  b.textContent = text;
-  b.style.color       = color;
-  b.style.borderColor = color;
-  b.style.background  = `rgba(${glow},0.12)`;
-  b.style.boxShadow   = `0 0 14px rgba(${glow},0.35)`;
-  void b.offsetWidth;
-  b.className = 'show';
-  clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { b.className = 'hide'; }, 1400);
+// ── Turn tag ──────────────────────────────────────────
+let _tt;
+function turnTag(){
+  const p=P[cur];
+  const el=document.getElementById('ttag');
+  el.className='';
+  el.textContent=p.name+' — PLACE ORB';
+  el.style.borderColor=p.c;
+  el.style.color=p.c;
+  el.style.background=`rgba(${p.rgb},0.08)`;
+  void el.offsetWidth;
+  el.className='on';
+  clearTimeout(_tt);
+  _tt=setTimeout(()=>el.classList.remove('on'),1700);
 }
 
-function showTurnBanner() {
-  const p = PLAYERS[curPlayer];
-  showBanner(`${p.name}'s Turn`, p.color, p.rgb);
-}
+// ── Click / tap ───────────────────────────────────────
+async function tap(r,c){
+  if(busy||over)return;
+  const cell=G[r][c];
+  if(cell.o>=0&&cell.o!==cur)return;
 
-// ── Click Handler ─────────────────────────────────────────
-async function handleClick(r, c) {
-  if (animating || gameOver) return;
-  const cell = grid[r][c];
-  // Can only place on empty or own cells
-  if (cell.owner !== -1 && cell.owner !== curPlayer) return;
-
-  animating = true;
+  busy=true;
   sfxPlace();
-
-  cell.owner = curPlayer;
-  cell.count++;
-  moveCounts[curPlayer]++;
-  refreshCell(r, c);
-  await delay(DELAY_PLACE);
-
-  // BFS chain reaction
-  await chainReact(r, c);
-
-  if (!gameOver) {
-    advanceTurn();
-  }
-
-  animating = false;
+  cell.o=cur; cell.n++; moves[cur]++;
+  drawCell(r,c);
+  await wait(DELAY_PLACE);
+  await chain(r,c);
+  if(!over) advTurn();
+  busy=false;
 }
 
-// ── BFS Chain Reaction ────────────────────────────────────
-async function chainReact(startR, startC) {
-  const queue = [];
-  if (grid[startR][startC].count >= getCM(startR, startC)) {
-    queue.push([startR, startC]);
-  }
+// ── BFS chain reaction ────────────────────────────────
+async function chain(sr,sc){
+  const q=[];
+  if(G[sr][sc].n>=cm(sr,sc))q.push([sr,sc]);
 
-  while (queue.length > 0) {
-    const [r, c] = queue.shift();
-    const cell = grid[r][c];
+  while(q.length){
+    const[r,c]=q.shift();
+    if(G[r][c].n<cm(r,c))continue;
 
-    // Skip if no longer overflowing (may have been processed already)
-    if (cell.count < getCM(r, c)) continue;
+    sfxBang();
+    const mass=cm(r,c);
+    const d=cel(r,c);
+    d?.classList.add('bang');
+    G[r][c].n-=mass;
+    if(G[r][c].n===0)G[r][c].o=-1;
 
-    const cm = getCM(r, c);
-    sfxExplode();
+    await wait(DELAY_BANG);
+    d?.classList.remove('bang');
+    drawCell(r,c);
 
-    // Flash explosion animation on cell
-    const d = cellEl(r, c);
-    if (d) { d.classList.add('exploding'); }
-
-    // Reduce count and maybe clear owner
-    cell.count -= cm;
-    if (cell.count === 0) cell.owner = -1;
-
-    await delay(DELAY_EXPLODE);
-    if (d) { d.classList.remove('exploding'); }
-    refreshCell(r, c);
-
-    // Spread to neighbors
-    const neighbors = nbors(r, c);
-    for (const [nr, nc] of neighbors) {
-      grid[nr][nc].owner = curPlayer;
-      grid[nr][nc].count++;
-      refreshCell(nr, nc);
+    for(const[nr,nc]of nb(r,c)){
+      G[nr][nc].o=cur; G[nr][nc].n++;
+      drawCell(nr,nc);
     }
-
-    await delay(DELAY_SPREAD);
-
-    // Check win mid-chain
-    if (checkWin()) return;
-
-    // Enqueue any newly overflowing neighbors
-    for (const [nr, nc] of neighbors) {
-      if (grid[nr][nc].count >= getCM(nr, nc)) {
-        queue.push([nr, nc]);
-      }
+    await wait(DELAY_SPREAD);
+    if(winCheck())return;
+    for(const[nr,nc]of nb(r,c)){
+      if(G[nr][nc].n>=cm(nr,nc))q.push([nr,nc]);
     }
-
-    renderTabs();
+    updateRail();
   }
 }
 
-// ── Win Check ─────────────────────────────────────────────
-function checkWin() {
-  // Only check after ALL players have placed at least once
-  if (moveCounts.some(m => m === 0)) return false;
+// ── Win check ─────────────────────────────────────────
+function winCheck(){
+  if(moves.some(m=>m===0))return false;
+  const alive=new Set(G.flat().filter(c=>c.o>=0).map(c=>c.o));
+  if(alive.size===1){ endGame([...alive][0]); return true; }
 
-  const alive = new Set(grid.flat().filter(c=>c.owner>=0).map(c=>c.owner));
-
-  if (alive.size === 1) {
-    const winner = [...alive][0];
-    gameOver = true;
-    sfxWin();
-    setTimeout(() => triggerWin(winner), 500);
-    return true;
+  const surv=[];
+  for(let i=0;i<nP;i++){
+    if(G.flat().some(c=>c.o===i)||moves[i]===0)surv.push(i);
   }
-
-  // If only 1 non-eliminated player remains (others moved & lost all cells)
-  const surviving = [];
-  for (let i=0; i<numPlayers; i++) {
-    const hasCells = grid.flat().some(c=>c.owner===i);
-    if (hasCells || moveCounts[i] === 0) surviving.push(i);
-  }
-  if (surviving.length === 1) {
-    const winner = surviving[0];
-    gameOver = true;
-    sfxWin();
-    setTimeout(() => triggerWin(winner), 500);
-    return true;
-  }
-
+  if(surv.length===1){ endGame(surv[0]); return true; }
   return false;
 }
 
-// ── Advance Turn ──────────────────────────────────────────
-function advanceTurn() {
-  // Skip eliminated players (moved but lost all cells)
-  let next = (curPlayer + 1) % numPlayers;
-  for (let t=0; t<numPlayers; t++) {
-    const elim = moveCounts[next] > 0 && !grid.flat().some(c=>c.owner===next);
-    if (!elim) break;
-    next = (next + 1) % numPlayers;
+function endGame(pi){
+  over=true;
+  sfxWin();
+  CG.gpStop();
+  setTimeout(()=>showWin(pi),450);
+}
+
+// ── Advance turn ──────────────────────────────────────
+function advTurn(){
+  let next=(cur+1)%nP;
+  for(let t=0;t<nP;t++){
+    const elim=moves[next]>0&&!G.flat().some(c=>c.o===next);
+    if(!elim)break;
+    next=(next+1)%nP;
   }
-  curPlayer = next;
-  renderTabs();
-  showTurnBanner();
+  cur=next; updateRail(); turnTag();
 }
 
-// ── Win ───────────────────────────────────────────────────
-function triggerWin(pidx) {
-  const p = PLAYERS[pidx];
-  const nameEl = document.getElementById('win-name');
-  nameEl.textContent = p.name;
-  nameEl.style.color = p.color;
-  nameEl.style.textShadow = `0 0 30px ${p.color}, 0 0 60px ${p.color}`;
-  spawnConfetti(p.color, p.rgb);
-  showScreen('win');
+// ── Win screen ────────────────────────────────────────
+function showWin(pi){
+  const p=P[pi];
+  const badge=document.getElementById('win-badge');
+  const name =document.getElementById('win-name');
+  badge.textContent=p.sh;
+  badge.style.borderColor=badge.style.color=p.c;
+  name.textContent=p.name;
+  name.style.color=p.c;
+  confetti(p.c, p.rgb);
+  showScr('win');
 }
 
-// ── Confetti ──────────────────────────────────────────────
-function spawnConfetti(mainColor, mainRgb) {
-  const colors = [mainColor,'#FF2A5F','#00E5FF','#00FF66','#FFD700','#9D00FF','#fff'];
-  for (let i=0; i<90; i++) {
-    const el = document.createElement('div');
-    el.className = 'cf';
-    el.style.left     = Math.random()*100 + 'vw';
-    el.style.top      = '-12px';
-    el.style.width    = (6 + Math.random()*8) + 'px';
-    el.style.height   = (8 + Math.random()*14) + 'px';
-    el.style.background = colors[Math.floor(Math.random()*colors.length)];
-    el.style.animationDelay    = Math.random()*2.5 + 's';
-    el.style.animationDuration = (3.5 + Math.random()*3) + 's';
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 8000);
+// ── Confetti ──────────────────────────────────────────
+function confetti(mc, mrgb){
+  const cols=[mc,'#C95555','#4A8EC8','#5AA96A','#C4973A','#F0E6D0','#8B3A3A'];
+  for(let i=0;i<65;i++){
+    const e=document.createElement('div');
+    e.className='cf';
+    e.style.cssText=`left:${Math.random()*100}vw;top:-10px;`
+      +`width:${6+Math.random()*8}px;height:${8+Math.random()*12}px;`
+      +`background:${cols[Math.floor(Math.random()*cols.length)]};`
+      +`animation-delay:${Math.random()*2}s;`
+      +`animation-duration:${3.5+Math.random()*3}s;`;
+    document.body.appendChild(e);
+    setTimeout(()=>e.remove(),7500);
   }
 }
 
-// ── Screen Switching ──────────────────────────────────────
-function showScreen(id) {
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById(id).classList.add('active');
-}
-
-// ── Start Game ────────────────────────────────────────────
-function startGame() {
-  curPlayer  = 0;
-  moveCounts = Array(numPlayers).fill(0);
-  gameOver   = false;
-  animating  = false;
-  initGrid();
-  showScreen('game');
+// ── Start game ────────────────────────────────────────
+function startGame(){
+  nP=sel; cur=0; moves=Array(nP).fill(0); over=false; busy=false;
+  initG();
+  showScr('game');
   buildGrid();
-  renderTabs();
-  showTurnBanner();
+  updateRail();
+  turnTag();
+  CG.gpStart();
 }
 
-// ── Player Count Selection ────────────────────────────────
-let selectedN = 2;
-document.querySelectorAll('.pcount-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.pcount-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    selectedN = parseInt(btn.dataset.n);
+// ── Loading ───────────────────────────────────────────
+async function boot(){
+  CG.loadStart();
+  const bar=document.getElementById('ld-bar');
+  const msg=document.getElementById('ld-msg');
+  const steps=[
+    ['INIT SDK...',         20, 400],
+    ['LOAD FONTS...',       55, 250],
+    ['BUILD ENGINE...',     80, 200],
+    ['READY',              100, 150],
+  ];
+  for(const[m,p,t]of steps){
+    msg.textContent=m; bar.style.width=p+'%';
+    await wait(t);
+  }
+  await document.fonts.ready;
+  CG.loadStop();
+  hide('loading');
+  showScr('menu');
+}
+
+// ── Event bindings ────────────────────────────────────
+document.querySelectorAll('.cnt-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.cnt-btn').forEach(b=>b.classList.remove('sel'));
+    btn.classList.add('sel');
+    sel=parseInt(btn.dataset.n);
   });
 });
-// Default selection
-document.querySelector('[data-n="2"]').classList.add('active');
-selectedN = 2;
 
-// ── Button Listeners ─────────────────────────────────────
-document.getElementById('start-btn').onclick = () => { numPlayers = selectedN; startGame(); };
-document.getElementById('quit-btn').onclick  = () => showScreen('menu');
-document.getElementById('again-btn').onclick  = () => startGame();
-document.getElementById('menu-btn').onclick   = () => showScreen('menu');
+document.getElementById('start-btn').addEventListener('click', startGame);
 
-// ── Resize ────────────────────────────────────────────────
-window.addEventListener('resize', () => {
-  if (document.getElementById('game').classList.contains('active')) buildGrid();
+document.getElementById('quit-btn').addEventListener('click',()=>{
+  CG.gpStop();
+  showScr('menu');
 });
+
+document.getElementById('again-btn').addEventListener('click', async()=>{
+  await CG.midAd();
+  resumeAudio();
+  startGame();
+});
+
+document.getElementById('menu-btn').addEventListener('click',()=>showScr('menu'));
+
+document.getElementById('snd-btn').addEventListener('click',()=>{
+  muted=!muted;
+  document.getElementById('snd-btn').textContent=muted?'🔇':'🔊';
+  document.getElementById('snd-btn').title=muted?'Sound off':'Sound on';
+  resumeAudio();
+});
+
+// Resize
+window.addEventListener('resize',()=>{
+  if(document.getElementById('game').classList.contains('on'))buildGrid();
+});
+
+// Page visibility: suspend audio during ad/tab switch
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)pauseAudio();
+  else resumeAudio();
+});
+
+// Prevent context menu on long press (mobile)
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ── Boot ─────────────────────────────────────────────
+CG.init().then(boot);
 </script>
 </body>
 </html>
