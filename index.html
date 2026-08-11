@@ -5,46 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <title>Chain Reaction — Color Battle</title>
-<meta name="description" content="2–4 player explosive chain reaction board game. Place orbs, fill cells to critical mass, trigger cascading chain explosions. Pass-the-phone local multiplayer. No download required.">
-<meta name="keywords" content="chain reaction, color battle, board game, multiplayer, strategy, arcade, local coop">
-<meta property="og:title" content="Chain Reaction — Color Battle">
-<meta property="og:description" content="2–4 player chain reaction board game. Place orbs, fill to critical mass, watch chain explosions cascade. Pass-the-phone.">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#1C1510">
+<meta name="description" content="2–4 player explosive chain reaction board game. Minimalist editorial design. No download required.">
+<meta name="keywords" content="chain reaction, color battle, board game, multiplayer, strategy">
+<meta name="theme-color" content="#F7F4EE">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 
-<!-- CrazyGames SDK v3 — Required for submission -->
 <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 
 <style>
 /* ══════════════════════════════════════════════════
-   CHAIN REACTION — DustyArcade UI
-   Palette: warm cream, tan, dark brick, gold — NO NEON
-   VHS tape / CRT monitor / vintage arcade energy
+   CHAIN REACTION — InkBoard UI
+   Palette: warm ivory, near-black charcoal, washi red.
+   Heavy on negative space. Ruled grid lines. Zero excess.
    ══════════════════════════════════════════════════ */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:      #1C1510;
-  --cream:   #F0E6D0;
-  --tan:     #C8A97E;
-  --brick:   #8B3A3A;
-  --brick-lt:#A04545;
-  --gold:    #C4973A;
-  --muted:   #6A5A47;
-  --surface: rgba(240,230,208,0.04);
-  --border:  rgba(200,169,126,0.2);
+  --bg: #F7F4EE;
+  --ink: #1A1917;
+  --red: #B83232;
+  --steel: #5E7A8A;
+  --green: #4A7C59;
+  --amber: #D98C2E;
+  --muted: #7A736A;
+  --grid: rgba(26,25,23,0.08);
+  --surface: #EDEAE3;
 }
 
 html, body {
   height: 100%;
-  background: var(--bg);
-  color: var(--cream);
-  font-family: 'IBM Plex Mono', 'Courier New', monospace;
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, var(--grid) 39px, var(--grid) 40px);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', 'Zen Kaku Gothic New', sans-serif;
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
@@ -52,426 +49,267 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Film grain canvas */
-#grain {
-  position: fixed; inset: 0;
-  width: 100%; height: 100%;
-  pointer-events: none;
-  z-index: 999;
-  opacity: 0.5;
-}
-
-/* VHS scan line */
-.scan-line {
-  position: fixed; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent 0%, rgba(240,230,208,0.1) 50%, transparent 100%);
-  animation: da-scan 7s linear infinite;
-  pointer-events: none; z-index: 998;
-}
-@keyframes da-scan {
-  0%   { top: -2px; opacity: 0; }
-  4%   { opacity: 1; }
-  94%  { opacity: 1; }
-  100% { top: 100%; opacity: 0; }
-}
-
 /* Screens */
 .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; }
 .screen.on { display: flex; }
 
-/* ══ OVERLAYS ══ */
+/* Overlays */
 .overlay {
   position: fixed; inset: 0;
   background: var(--bg);
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 39px, var(--grid) 39px, var(--grid) 40px);
   display: flex; align-items: center; justify-content: center;
   z-index: 800;
 }
 #loading { z-index: 900; }
-#ad-overlay { display: none; z-index: 850; background: rgba(28,21,16,0.97); }
+#ad-overlay { display: none; z-index: 850; background: rgba(247,244,238,0.95); }
 
-/* Loading */
-.ld-wrap { text-align: center; width: 260px; }
-.ld-logo {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 2rem; letter-spacing: 5px; color: var(--gold);
+.ld-wrap, .ad-wrap { text-align: center; width: 280px; }
+.ld-logo, .ad-title {
+  font-family: 'Zen Kaku Gothic New', sans-serif; font-weight: 900;
+  font-size: 2rem; letter-spacing: -1px; color: var(--ink);
   margin-bottom: 24px;
 }
-.ld-track { height: 2px; background: var(--border); margin-bottom: 10px; }
-.ld-bar   { height: 100%; background: var(--gold); width: 0; transition: width 0.3s ease; }
-.ld-msg   { font-size: 0.62rem; letter-spacing: 2px; color: var(--muted); }
+.ld-track { height: 1px; background: var(--grid); margin-bottom: 12px; }
+.ld-bar   { height: 2px; background: var(--red); width: 0; transition: width 0.3s ease; transform: translateY(-0.5px); }
+.ld-msg, .ad-eyebrow { font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
 
-/* Ad overlay */
-.ad-wrap { text-align: center; }
-.ad-eyebrow { font-size: 0.62rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 8px; }
-.ad-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 2.2rem; letter-spacing: 4px; color: var(--tan);
-}
-
-/* Sound toggle (fixed, always visible) */
-#snd-btn {
-  position: fixed; top: 16px; right: 16px; z-index: 200;
-  width: 36px; height: 36px;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--muted); font-size: 0.85rem;
+/* Top controls */
+.top-btn {
+  position: fixed; top: 20px; z-index: 200;
+  background: transparent; border: 1px solid var(--ink);
+  color: var(--ink); font-family: 'Noto Sans JP', sans-serif;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 1px;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
-  transition: border-color 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
-#snd-btn:hover { border-color: var(--tan); color: var(--tan); }
+.top-btn:hover { background: var(--ink); color: var(--bg); }
+#quit-btn { left: 20px; padding: 8px 16px; display: none; }
+#quit-btn.show { display: flex; }
+#snd-btn { right: 20px; width: 40px; height: 40px; font-size: 0.95rem; }
 
 /* ══════════════════════════════════════
    MENU SCREEN
    ══════════════════════════════════════ */
-#menu { background: var(--bg); padding: 0 20px; }
-
 .menu-wrap {
-  width: 100%; max-width: 580px;
-  display: flex; flex-direction: column;
+  width: 100%; max-width: 600px; padding: 0 32px;
 }
 
-/* VHS tape header strip */
-.tape-hdr {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 9px 16px;
-  border: 1px solid var(--border);
-  border-bottom: none;
-  background: rgba(240,230,208,0.03);
-  font-size: 0.6rem; letter-spacing: 2px; color: var(--muted);
-}
-.tape-center {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 0.85rem; letter-spacing: 4px; color: var(--gold);
-}
-.tape-sub { font-size: 0.55rem; opacity: 0.6; margin-top: 2px; }
+.menu-kana { font-size: 0.72rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; }
 
-/* Main panel */
-.menu-panel {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  padding: 28px 28px 24px;
-}
-.menu-eyebrow { font-size: 0.6rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 6px; }
-
+.menu-title-wrap { position: relative; display: inline-block; margin-bottom: 24px; }
 .menu-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(3.8rem, 11vw, 6.5rem);
-  line-height: 0.88; letter-spacing: 3px;
-  color: var(--cream);
-  text-shadow: 4px 4px 0 var(--brick), 8px 8px 0 rgba(139,58,58,0.2);
-  margin-bottom: 4px;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: clamp(3rem, 8vw, 5rem); font-weight: 900;
+  line-height: 0.95; letter-spacing: -1px; color: var(--ink);
 }
-.menu-title-accent { color: var(--gold); }
-.menu-sub { font-size: 0.68rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 22px; }
-
-.menu-rule { height: 1px; background: var(--border); margin: 18px 0; }
-
-/* Player count */
-.setting-lbl { font-size: 0.6rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 10px; }
-.cnt-row { display: flex; gap: 8px; }
-.cnt-btn {
-  flex: 1; padding: 12px 6px;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--muted);
-  font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 2px;
-  cursor: pointer; transition: all 0.12s;
+.menu-title-underline {
+  position: absolute; bottom: -6px; left: 0; height: 5px; background: var(--red);
+  border-radius: 2px; transform-origin: left; width: 0;
 }
-.cnt-btn:hover { border-color: var(--tan); color: var(--tan); }
-.cnt-btn.sel   { border-color: var(--gold); background: rgba(196,151,58,0.1); color: var(--gold); }
+.screen.on .menu-title-underline { animation: ib-brush 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.2s; }
+@keyframes ib-brush { from { width: 0; opacity: 0; } to { width: 100%; opacity: 1; } }
 
-/* Start button */
+.menu-sub { font-size: 0.9rem; color: var(--muted); line-height: 1.6; max-width: 380px; margin-bottom: 40px; }
+
+/* Setup & Start */
+.setup-row { margin-bottom: 24px; }
+.setup-lbl { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2.5px; color: var(--muted); margin-bottom: 12px; }
+.cap-row { display: flex; gap: 8px; }
+.cap-btn {
+  flex: 1; padding: 12px;
+  background: transparent; border: 1px solid rgba(26,25,23,0.2);
+  font-family: 'Noto Sans JP', sans-serif; font-weight: 700; font-size: 0.85rem;
+  color: var(--muted); cursor: pointer; transition: all 0.15s;
+}
+.cap-btn:hover, .cap-btn.sel { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+
 .start-btn {
-  width: 100%; margin-top: 18px; padding: 15px 24px;
-  background: var(--brick); border: 1px solid var(--brick-lt);
-  color: var(--cream);
-  font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; letter-spacing: 4px;
-  cursor: pointer;
+  width: 100%; padding: 16px;
+  border: 1px solid var(--ink); background: transparent;
+  font-family: 'Noto Sans JP', sans-serif; font-weight: 700; font-size: 1rem;
+  color: var(--ink); cursor: pointer; transition: background 0.15s, color 0.15s;
   display: flex; align-items: center; justify-content: space-between;
-  transition: background 0.12s, transform 0.06s;
 }
-.start-btn:hover  { background: var(--brick-lt); }
-.start-btn:active { transform: translateY(2px); }
+.start-btn:hover { background: var(--ink); color: var(--bg); }
+.start-arrow { font-size: 1.2rem; transition: transform 0.2s; }
+.start-btn:hover .start-arrow { transform: translateX(6px); }
 
 /* Info strip */
-.info-strip {
-  display: flex;
-  border: 1px solid var(--border); border-top: none;
-}
-.info-cell {
-  flex: 1; padding: 9px 14px;
-  border-right: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 3px;
-}
-.info-cell:last-child { border-right: none; }
-.info-lbl { font-size: 0.56rem; letter-spacing: 2px; color: var(--muted); }
-.info-val { font-size: 0.82rem; font-weight: 700; color: var(--tan); }
-
-/* How-to rows */
-.howto { margin-top: 18px; display: flex; flex-direction: column; gap: 5px; }
-.howto-row {
-  display: flex; align-items: baseline; gap: 10px;
-  font-size: 0.68rem; color: var(--muted);
-}
-.howto-num { color: var(--brick-lt); font-weight: 700; font-size: 0.6rem; flex-shrink: 0; }
+.info-strip { display: flex; margin-top: 40px; border-top: 1px solid rgba(26,25,23,0.15); }
+.info-item { flex: 1; padding: 16px 0; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid rgba(26,25,23,0.1); }
+.info-item:last-child { border-right: none; }
+.info-lbl { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 2px; color: var(--muted); }
+.info-val { font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 1.2rem; font-weight: 700; }
 
 /* ══════════════════════════════════════
    GAME SCREEN
    ══════════════════════════════════════ */
-#game { background: var(--bg); justify-content: flex-start; }
+#game { justify-content: flex-start; padding-top: 70px; }
 
-/* Top bar */
-.gbar {
-  width: 100%; padding: 8px 14px;
-  display: flex; align-items: center; gap: 10px;
-  border-bottom: 1px solid rgba(200,169,126,0.12);
-  background: rgba(0,0,0,0.25); flex-shrink: 0;
+/* Status Bar (Players) */
+.stat-bar {
+  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+  width: 100%; padding: 0 20px 20px;
 }
-.gbar-title {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: 0.82rem; letter-spacing: 4px; color: var(--muted);
-  flex-shrink: 0;
+.p-stat {
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  font-size: 0.85rem; font-weight: 700; color: var(--muted);
+  opacity: 0.4; transition: opacity 0.3s;
 }
-.gbar-rail { display: flex; gap: 5px; flex: 1; justify-content: center; flex-wrap: wrap; }
-.ptab {
-  display: flex; align-items: center; gap: 5px;
-  padding: 3px 9px; border: 1px solid;
-  font-size: 0.6rem; font-weight: 700; letter-spacing: 1px;
-  opacity: 0.3; transition: opacity 0.2s;
-}
-.ptab.cur { opacity: 1; }
-.ptab-pip { width: 6px; height: 6px; flex-shrink: 0; }
-.ptab-n   { font-size: 0.55rem; opacity: 0.65; }
-.gbar-quit {
-  background: transparent; border: 1px solid rgba(139,58,58,0.35);
-  color: var(--brick-lt); padding: 3px 9px;
-  font-family: 'IBM Plex Mono', monospace; font-size: 0.6rem; font-weight: 700;
-  letter-spacing: 1px; cursor: pointer; flex-shrink: 0;
-  transition: border-color 0.15s, color 0.15s;
-}
-.gbar-quit:hover { border-color: var(--brick-lt); color: var(--cream); }
+.p-stat.cur { opacity: 1; color: var(--ink); }
+.p-pip { width: 10px; height: 10px; border-radius: 50%; }
+.p-score { font-family: 'Noto Sans JP', sans-serif; font-size: 0.8rem; font-weight: 500; }
 
 /* Game field */
-.gfield {
-  flex: 1; display: flex; align-items: center; justify-content: center;
-  padding: 10px; width: 100%; overflow: hidden;
-}
-
-/* Grid */
-#grid { display: grid; position: relative; }
+.gfield { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; width: 100%; overflow: hidden; }
+#grid { display: grid; position: relative; border: 1px solid var(--grid); background: #FFF; padding: 2px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
 
 /* Cell */
 .cell {
-  background: rgba(240,230,208,0.03);
-  border: 1px solid rgba(200,169,126,0.09);
+  background: var(--bg);
+  border: 1px solid var(--grid);
   cursor: pointer; position: relative;
   display: flex; align-items: center; justify-content: center;
-  transition: background 0.22s, border-color 0.22s;
+  transition: background 0.2s;
 }
-.cell:hover:not(.lk) { background: rgba(240,230,208,0.065); }
-.cell:active:not(.lk) { transform: scale(0.9); transition: transform 0.05s; }
-.cell.bang { animation: cellbang 0.3s ease forwards; }
+.cell:hover { background: var(--surface); }
+.cell.bang { animation: ib-bang 0.3s ease forwards; }
 
-@keyframes cellbang {
-  0%  { background: rgba(240,230,208,0.03);  transform: scale(1);    }
-  28% { background: rgba(240,230,208,0.82);  transform: scale(1.28); }
-  65% { background: rgba(240,230,208,0.22);  transform: scale(1.08); }
-  100%{ background: rgba(240,230,208,0.03);  transform: scale(1);    }
+@keyframes ib-bang {
+  0%  { background: var(--bg); transform: scale(1); }
+  30% { background: var(--grid); transform: scale(1.1); z-index: 10; border-color: var(--ink); }
+  100%{ background: var(--bg); transform: scale(1); z-index: 1; }
 }
 
-/* Orb container */
-.orb-wrap {
-  display: flex; flex-wrap: wrap;
-  align-items: center; justify-content: center;
-  gap: 3px; padding: 15%;
-  width: 100%; height: 100%;
-}
+/* Orbs */
+.orb-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; padding: 12%; width: 100%; height: 100%; }
 .orb {
   border-radius: 50%; flex-shrink: 0;
-  animation: orbin 0.19s cubic-bezier(0.175,0.885,0.32,1.275) both;
+  box-shadow: inset -2px -2px 6px rgba(0,0,0,0.15), 1px 1px 3px rgba(0,0,0,0.1);
+  animation: orbin 0.2s cubic-bezier(0.175,0.885,0.32,1.275) both;
 }
-.orb-wrap.c1 .orb { width: 52%; aspect-ratio: 1; }
-.orb-wrap.c2 .orb { width: 41%; aspect-ratio: 1; }
-.orb-wrap.c3 .orb { width: 36%; aspect-ratio: 1; }
-.orb-wrap.c4 .orb { width: 32%; aspect-ratio: 1; }
+.orb-wrap.c1 .orb { width: 50%; aspect-ratio: 1; }
+.orb-wrap.c2 .orb { width: 40%; aspect-ratio: 1; }
+.orb-wrap.c3 .orb { width: 35%; aspect-ratio: 1; }
+.orb-wrap.c4 .orb { width: 30%; aspect-ratio: 1; }
 
-@keyframes orbin {
-  from { transform: scale(0) rotate(-30deg); opacity: 0; }
-  to   { transform: scale(1) rotate(0deg);   opacity: 1; }
-}
+@keyframes orbin { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-/* Turn tag */
+/* Turn Tag */
 #ttag {
-  position: fixed; top: 46px; left: 50%;
-  transform: translateX(-50%) translateY(-36px);
-  padding: 5px 16px; border: 1px solid;
-  font-size: 0.65rem; font-weight: 700; letter-spacing: 2px;
-  pointer-events: none; white-space: nowrap; z-index: 100; opacity: 0;
-  transition: transform 0.24s cubic-bezier(0.175,0.885,0.32,1.275), opacity 0.24s;
+  position: fixed; top: 110px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  padding: 6px 16px; background: var(--ink); color: var(--bg);
+  font-family: 'Zen Kaku Gothic New', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+  pointer-events: none; opacity: 0; z-index: 100;
+  transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), opacity 0.3s;
 }
 #ttag.on { transform: translateX(-50%) translateY(0); opacity: 1; }
 
 /* ══════════════════════════════════════
    WIN SCREEN
    ══════════════════════════════════════ */
-#win { background: var(--bg); }
-
-.win-panel {
-  width: 100%; max-width: 460px; margin: 20px;
-  text-align: center; padding: 36px 28px;
-  border: 1px solid var(--border); background: var(--surface);
+.win-wrap {
+  width: 100%; max-width: 500px; padding: 40px;
+  background: #FFF; border: 1px solid var(--grid);
+  text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.05);
 }
-.win-sys { font-size: 0.62rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 24px; }
-.win-badge {
-  width: 68px; height: 68px; border: 2px solid;
-  display: flex; align-items: center; justify-content: center;
-  margin: 0 auto 14px;
-  font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; letter-spacing: 2px;
-}
+.win-kana { font-size: 0.7rem; letter-spacing: 4px; color: var(--muted); margin-bottom: 20px; text-transform: uppercase; }
 .win-name {
-  font-family: 'Bebas Neue', sans-serif;
-  font-size: clamp(2.4rem, 8vw, 4.2rem);
-  letter-spacing: 4px; line-height: 1; margin-bottom: 4px;
+  font-family: 'Zen Kaku Gothic New', sans-serif; font-size: clamp(2.5rem, 8vw, 4rem); font-weight: 900;
+  letter-spacing: -1px; margin-bottom: 8px; line-height: 1;
 }
-.win-cap { font-size: 0.65rem; letter-spacing: 3px; color: var(--muted); margin-bottom: 28px; }
-.win-blink {
-  font-size: 0.62rem; letter-spacing: 2px; color: rgba(106,90,71,0.5);
-  margin-bottom: 22px;
-  animation: wblink 1.4s step-end infinite;
-}
-@keyframes wblink { 0%,100%{opacity:1} 50%{opacity:0} }
-.win-btns { display: flex; gap: 12px; justify-content: center; }
+.win-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 40px; }
+
+.win-btns { display: flex; gap: 12px; }
 .wbtn {
-  padding: 11px 24px; border: 1px solid;
-  background: transparent;
-  font-family: 'Bebas Neue', sans-serif; font-size: 1.05rem; letter-spacing: 3px;
-  cursor: pointer; transition: all 0.12s;
+  flex: 1; padding: 14px; border: 1px solid; background: transparent;
+  font-family: 'Noto Sans JP', sans-serif; font-weight: 700; font-size: 0.9rem;
+  cursor: pointer; transition: all 0.15s;
 }
-.wbtn-p { background: var(--brick); border-color: var(--brick-lt); color: var(--cream); }
-.wbtn-p:hover { background: var(--brick-lt); }
-.wbtn-g { border-color: var(--border); color: var(--muted); }
-.wbtn-g:hover { border-color: var(--tan); color: var(--tan); }
+.wbtn-p { border-color: var(--ink); color: var(--ink); }
+.wbtn-p:hover { background: var(--ink); color: var(--bg); }
+.wbtn-g { border-color: rgba(26,25,23,0.2); color: var(--muted); }
+.wbtn-g:hover { background: rgba(26,25,23,0.08); color: var(--ink); }
 
 /* Confetti */
-.cf {
-  position: fixed; pointer-events: none; border-radius: 1px;
-  animation: cfall linear forwards;
-}
+.cf { position: fixed; pointer-events: none; border-radius: 50%; animation: cfall linear forwards; z-index: 900; }
 @keyframes cfall {
-  from { transform: translateY(-10px) rotate(0deg);   opacity: 1; }
-  to   { transform: translateY(110vh)  rotate(540deg); opacity: 0; }
+  from { transform: translateY(-10px) rotate(0deg) scale(1); opacity: 1; }
+  to   { transform: translateY(110vh)  rotate(540deg) scale(0.5); opacity: 0; }
 }
 
-/* ── Mobile tweaks ── */
-@media (max-width: 460px) {
-  .tape-hdr { font-size: 0.55rem; padding: 7px 12px; }
-  .menu-panel { padding: 18px 16px 16px; }
-  .menu-title { text-shadow: 3px 3px 0 var(--brick), 5px 5px 0 rgba(139,58,58,0.2); }
-  .howto { display: none; }
-  .info-lbl { font-size: 0.5rem; }
+@media (max-width: 480px) {
+  .menu-wrap { padding: 0 20px; }
+  .info-lbl { font-size: 0.55rem; }
+  .info-val { font-size: 1rem; }
+  .win-wrap { padding: 30px 20px; border-left: none; border-right: none; }
 }
 </style>
 </head>
 <body>
 
-<!-- Film grain overlay -->
-<canvas id="grain" aria-hidden="true"></canvas>
-
-<!-- VHS scan line -->
-<div class="scan-line" aria-hidden="true"></div>
-
-<!-- Sound toggle — always on top -->
-<button id="snd-btn" aria-label="Toggle sound" title="Sound off">🔇</button>
+<button id="quit-btn" class="top-btn" aria-label="Menu">← 戻る / MENU</button>
+<button id="snd-btn" class="top-btn" aria-label="Toggle sound">🔇</button>
 
 <!-- ══════════ LOADING ══════════ -->
 <div id="loading" class="overlay">
   <div class="ld-wrap">
     <div class="ld-logo">CHAIN REACTION</div>
     <div class="ld-track"><div class="ld-bar" id="ld-bar"></div></div>
-    <div class="ld-msg"  id="ld-msg">LOADING...</div>
+    <div class="ld-msg" id="ld-msg">LOADING...</div>
   </div>
 </div>
 
 <!-- ══════════ AD OVERLAY ══════════ -->
 <div id="ad-overlay" class="overlay">
   <div class="ad-wrap">
-    <div class="ad-eyebrow">// BREAK //</div>
-    <div class="ad-title">AD PLAYING</div>
+    <div class="ad-eyebrow">広告 / ADVERTISEMENT</div>
+    <div class="ad-title">PLEASE WAIT</div>
   </div>
 </div>
 
 <!-- ══════════ MENU ══════════ -->
 <div id="menu" class="screen">
   <div class="menu-wrap">
-
-    <!-- VHS tape header -->
-    <div class="tape-hdr">
-      <div>
-        <div>VOL.1 · SIDE A</div>
-        <div class="tape-sub">ARCADE COLLECTIVE</div>
-      </div>
-      <div class="tape-center">■ CHAIN REACTION ■</div>
-      <div style="text-align:right">
-        <div>2–4 PLAYERS</div>
-        <div class="tape-sub">LOCAL BATTLE</div>
+    <div class="menu-kana">チェインリアクション</div>
+    <div class="menu-title-wrap">
+      <h1 class="menu-title">CHAIN REACTION</h1>
+      <div class="menu-title-underline"></div>
+    </div>
+    <div class="menu-sub">A minimalist strategy game of exponential growth and cascades. Deploy orbs, reach critical mass, and conquer the grid.</div>
+    
+    <div class="setup-row">
+      <div class="setup-lbl">PLAYERS / プレイヤー</div>
+      <div class="cap-row">
+        <button class="cap-btn sel" data-n="2">2P</button>
+        <button class="cap-btn" data-n="3">3P</button>
+        <button class="cap-btn" data-n="4">4P</button>
       </div>
     </div>
 
-    <!-- Main content panel -->
-    <div class="menu-panel">
-      <div class="menu-eyebrow">◼ NOW PLAYING ◼</div>
-      <h1 class="menu-title">CHAIN<br><span class="menu-title-accent">REACTION</span></h1>
-      <div class="menu-sub">COLOR BATTLE</div>
+    <button class="start-btn" id="start-btn">
+      <span>BEGIN BATTLE / 開始</span>
+      <span class="start-arrow">→</span>
+    </button>
 
-      <div class="menu-rule"></div>
-
-      <div class="setting-lbl">// SELECT NUMBER OF PLAYERS</div>
-      <div class="cnt-row" id="cnt-row">
-        <button class="cnt-btn sel" data-n="2">2</button>
-        <button class="cnt-btn"     data-n="3">3</button>
-        <button class="cnt-btn"     data-n="4">4</button>
-      </div>
-
-      <button class="start-btn" id="start-btn">
-        <span>INSERT COIN TO PLAY</span>
-        <span>▶</span>
-      </button>
-    </div>
-
-    <!-- Stats strip -->
     <div class="info-strip">
-      <div class="info-cell">
+      <div class="info-item">
         <span class="info-lbl">GRID SIZE</span>
         <span class="info-val">9 × 9</span>
       </div>
-      <div class="info-cell">
-        <span class="info-lbl">GAME MODE</span>
-        <span class="info-val">BATTLE</span>
-      </div>
-      <div class="info-cell">
-        <span class="info-lbl">CONNECTION</span>
-        <span class="info-val">LOCAL</span>
+      <div class="info-item">
+        <span class="info-lbl">ENGINE</span>
+        <span class="info-val" style="color:var(--red);">BFS</span>
       </div>
     </div>
-
-    <!-- How to play -->
-    <div class="howto">
-      <div class="howto-row"><span class="howto-num">01.</span>Click empty or your own cell to place an orb</div>
-      <div class="howto-row"><span class="howto-num">02.</span>Fill a cell to critical mass — it explodes</div>
-      <div class="howto-row"><span class="howto-num">03.</span>Explosions spread to neighbours, chain reactions cascade</div>
-      <div class="howto-row"><span class="howto-num">04.</span>Last colour on the board wins</div>
-    </div>
-
   </div>
 </div>
 
 <!-- ══════════ GAME ══════════ -->
 <div id="game" class="screen">
-  <div class="gbar">
-    <div class="gbar-title">CHAIN REACTION</div>
-    <div class="gbar-rail" id="gbar-rail"></div>
-    <button class="gbar-quit" id="quit-btn">[ESC]</button>
-  </div>
+  <div class="stat-bar" id="stat-bar"></div>
   <div class="gfield" id="gfield">
     <div id="grid"></div>
   </div>
@@ -480,15 +318,13 @@ html, body {
 
 <!-- ══════════ WIN ══════════ -->
 <div id="win" class="screen">
-  <div class="win-panel">
-    <div class="win-sys">// GAME OVER //</div>
-    <div class="win-badge" id="win-badge">P1</div>
-    <div class="win-name"  id="win-name">PLAYER 1</div>
-    <div class="win-cap">CONQUERS THE BOARD</div>
-    <div class="win-blink">[ PRESS START TO CONTINUE ]</div>
+  <div class="win-wrap">
+    <div class="win-kana">勝者 / WINNER</div>
+    <div class="win-name" id="win-name">PLAYER 1</div>
+    <div class="win-sub">DOMINATED THE GRID</div>
     <div class="win-btns">
-      <button class="wbtn wbtn-p" id="again-btn">▶ PLAY AGAIN</button>
       <button class="wbtn wbtn-g" id="menu-btn">MENU</button>
+      <button class="wbtn wbtn-p" id="again-btn">PLAY AGAIN →</button>
     </div>
   </div>
 </div>
@@ -496,16 +332,11 @@ html, body {
 <script>
 'use strict';
 // ══════════════════════════════════════════════════════
-//  CHAIN REACTION — Color Battle
-//  UI: DustyArcade (VHS/CRT arcade aesthetic)
-//  Grid: 9×9  |  Players: 2–4  |  CrazyGames SDK v3
+//  CHAIN REACTION — InkBoard UI
 // ══════════════════════════════════════════════════════
 
-// ── CrazyGames SDK wrapper (graceful fallback) ────────
 const CG = {
-  async init() {
-    try { await window.CrazyGames?.SDK?.init(); } catch(e) {}
-  },
+  async init() { try { await window.CrazyGames?.SDK?.init(); } catch(e) {} },
   loadStart(){ try { CrazyGames.SDK.game.sdkGameLoadingStart(); } catch(e){} },
   loadStop() { try { CrazyGames.SDK.game.sdkGameLoadingStop();  } catch(e){} },
   gpStart()  { try { CrazyGames.SDK.game.gameplayStart(); } catch(e){} },
@@ -513,8 +344,7 @@ const CG = {
   async midAd() {
     return new Promise(resolve => {
       try {
-        show('ad-overlay');
-        pauseAudio();
+        show('ad-overlay'); pauseAudio();
         CrazyGames.SDK.ad.requestAd('midgame', {
           adFinished: () => { hide('ad-overlay'); resolve(); },
           adError:    () => { hide('ad-overlay'); resolve(); },
@@ -525,31 +355,22 @@ const CG = {
   }
 };
 
-// ── Config ────────────────────────────────────────────
-const ROWS = 9, COLS = 9, GAP = 4;
-const DELAY_PLACE = 70, DELAY_BANG = 165, DELAY_SPREAD = 90;
+const ROWS = 9, COLS = 9, GAP = 1;
+const DELAY_PLACE = 70, DELAY_BANG = 160, DELAY_SPREAD = 85;
 
 const P = [
-  { name:'PLAYER 1', sh:'P1', c:'#C95555', rgb:'201,85,85'   },
-  { name:'PLAYER 2', sh:'P2', c:'#4A8EC8', rgb:'74,142,200'  },
-  { name:'PLAYER 3', sh:'P3', c:'#5AA96A', rgb:'90,169,106'  },
-  { name:'PLAYER 4', sh:'P4', c:'#C4973A', rgb:'196,151,58'  },
+  { name:'PLAYER 1', sh:'P1', c:'#B83232' },
+  { name:'PLAYER 2', sh:'P2', c:'#5E7A8A' },
+  { name:'PLAYER 3', sh:'P3', c:'#4A7C59' },
+  { name:'PLAYER 4', sh:'P4', c:'#D98C2E' },
 ];
 
-// ── State ─────────────────────────────────────────────
 let G=[], nP=2, cur=0, moves=[], over=false, busy=false, muted=true, sel=2;
 
-// ── Util ──────────────────────────────────────────────
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function show(id){ document.getElementById(id).style.display='flex'; }
 function hide(id){ document.getElementById(id).style.display='none';  }
-
-function cm(r,c){
-  let n=0;
-  if(r>0)n++; if(r<ROWS-1)n++;
-  if(c>0)n++; if(c<COLS-1)n++;
-  return n;
-}
+function cm(r,c){ let n=0; if(r>0)n++; if(r<ROWS-1)n++; if(c>0)n++; if(c<COLS-1)n++; return n; }
 function nb(r,c){
   const a=[];
   if(r>0)a.push([r-1,c]); if(r<ROWS-1)a.push([r+1,c]);
@@ -558,7 +379,6 @@ function nb(r,c){
 }
 function cel(r,c){ return document.querySelector(`[data-r="${r}"][data-c="${c}"]`); }
 
-// ── Audio ─────────────────────────────────────────────
 let _ac=null;
 function ac(){ return _ac||=new(window.AudioContext||window.webkitAudioContext)(); }
 function pauseAudio(){ try{ _ac?.suspend(); }catch(e){} }
@@ -578,43 +398,21 @@ function beep(f,t,v,d,f2){
     o.start();o.stop(ctx.currentTime+d);
   }catch(e){}
 }
-const sfxPlace  =()=>beep(400,'sine',0.07,0.1,540);
-const sfxBang   =()=>beep(140,'sawtooth',0.1,0.22,48);
-const sfxWin    =()=>[440,554,659,880].forEach((f,i)=>setTimeout(()=>beep(f,'sine',0.09,0.26),i*105));
+const sfxPlace=()=>beep(600,'sine',0.04,0.1);
+const sfxBang=()=>beep(180,'triangle',0.06,0.2,80);
+const sfxWin=()=>[523.25, 659.25, 783.99, 1046.50].forEach((f,i)=>setTimeout(()=>beep(f,'sine',0.05,0.3),i*120));
 
-// ── Film grain ────────────────────────────────────────
-(()=>{
-  const cv=document.getElementById('grain');
-  const cx=cv.getContext('2d');
-  const rs=()=>{ cv.width=innerWidth; cv.height=innerHeight; };
-  rs(); addEventListener('resize',rs);
-  const draw=()=>{
-    const{width:w,height:h}=cv;
-    const d=cx.createImageData(w,h);
-    for(let i=0;i<d.data.length;i+=4){
-      const v=Math.random()*80|0;
-      d.data[i]=v; d.data[i+1]=v*0.9|0; d.data[i+2]=v*0.8|0; d.data[i+3]=28+Math.random()*18|0;
-    }
-    cx.putImageData(d,0,0);
-    requestAnimationFrame(draw);
-  };
-  draw();
-})();
-
-// ── Screens ───────────────────────────────────────────
 function showScr(id){
   ['menu','game','win'].forEach(s=>{
-    const el=document.getElementById(s);
-    el.classList.toggle('on', s===id);
+    document.getElementById(s).classList.toggle('on', s===id);
   });
+  const inGame = id === 'game';
+  const quitBtn = document.getElementById('quit-btn');
+  if(inGame) quitBtn.classList.add('show'); else quitBtn.classList.remove('show');
 }
 
-// ── Grid init ─────────────────────────────────────────
-function initG(){
-  G=Array.from({length:ROWS},()=>Array.from({length:COLS},()=>({o:-1,n:0})));
-}
+function initG(){ G=Array.from({length:ROWS},()=>Array.from({length:COLS},()=>({o:-1,n:0}))); }
 
-// ── Build DOM ─────────────────────────────────────────
 function buildGrid(){
   const el=document.getElementById('grid');
   el.innerHTML='';
@@ -622,11 +420,11 @@ function buildGrid(){
   el.style.gap=GAP+'px';
 
   const field=document.getElementById('gfield');
-  const mxW=Math.min(field.clientWidth-20,660);
+  const mxW=Math.min(field.clientWidth-20,700);
   const mxH=field.clientHeight-20;
   const cW=Math.floor((mxW-(COLS-1)*GAP)/COLS);
   const cH=Math.floor((mxH-(ROWS-1)*GAP)/ROWS);
-  const cs=Math.max(32,Math.min(cW,cH,86));
+  const cs=Math.max(34,Math.min(cW,cH,86));
 
   el.style.width =`${cs*COLS+(COLS-1)*GAP}px`;
   el.style.height=`${cs*ROWS+(ROWS-1)*GAP}px`;
@@ -641,86 +439,71 @@ function buildGrid(){
   drawAll();
 }
 
-// ── Draw cell ─────────────────────────────────────────
 function drawCell(r,c){
   const d=cel(r,c); if(!d)return;
   const{o,n}=G[r][c];
-  if(o<0||n===0){
-    d.style.background='rgba(240,230,208,0.03)';
-    d.style.borderColor='rgba(200,169,126,0.09)';
-    d.style.boxShadow='';
-    d.innerHTML=''; return;
-  }
+  if(o<0||n===0){ d.innerHTML=''; return; }
+  
   const p=P[o];
-  d.style.background  =`rgba(${p.rgb},0.11)`;
-  d.style.borderColor =`rgba(${p.rgb},0.4)`;
-  d.style.boxShadow   =`inset 0 0 8px rgba(${p.rgb},0.1)`;
-
   const cnt=Math.min(n,4);
   const w=document.createElement('div');
   w.className=`orb-wrap c${cnt}`;
   for(let i=0;i<cnt;i++){
     const o=document.createElement('div');
     o.className='orb';
-    o.style.animationDelay=i*22+'ms';
-    // Radial gradient: bright center → player color. Subtle glow only on border.
-    o.style.background=`radial-gradient(circle at 33% 28%, rgba(255,255,255,0.7) 0%, ${p.c} 65%)`;
-    o.style.boxShadow=`0 0 3px ${p.c}60`;
+    o.style.animationDelay=i*20+'ms';
+    o.style.background=p.c;
     w.appendChild(o);
   }
   d.innerHTML=''; d.appendChild(w);
 }
 function drawAll(){ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)drawCell(r,c); }
 
-// ── Player rail ───────────────────────────────────────
-function updateRail(){
-  const rail=document.getElementById('gbar-rail');
-  rail.innerHTML='';
+function updateStat(){
+  const bar=document.getElementById('stat-bar');
+  bar.innerHTML='';
   for(let i=0;i<nP;i++){
     const p=P[i];
     const tot=G.flat().filter(c=>c.o===i).reduce((s,c)=>s+c.n,0);
     const alive=tot>0||moves[i]===0;
+    
     const t=document.createElement('div');
-    t.className='ptab'+(i===cur?' cur':'');
-    t.style.borderColor=alive?p.c:'#3A2A1A';
-    t.style.color      =alive?p.c:'#3A2A1A';
-
+    t.className='p-stat'+(i===cur?' cur':'');
+    
     const pip=document.createElement('div');
-    pip.className='ptab-pip';
-    pip.style.background=alive?p.c:'#3A2A1A';
-    t.appendChild(pip);
-    t.append(p.sh+' ');
-    const cnt=document.createElement('span');
-    cnt.className='ptab-n'; cnt.textContent=tot;
-    t.appendChild(cnt);
-    rail.appendChild(t);
+    pip.className='p-pip';
+    pip.style.background=alive?p.c:'#CCC';
+    
+    const s=document.createElement('span');
+    s.textContent=p.name;
+    
+    const c=document.createElement('span');
+    c.className='p-score'; c.textContent=tot;
+    
+    t.appendChild(pip); t.appendChild(s); t.appendChild(c);
+    bar.appendChild(t);
   }
 }
 
-// ── Turn tag ──────────────────────────────────────────
 let _tt;
 function turnTag(){
   const p=P[cur];
   const el=document.getElementById('ttag');
   el.className='';
-  el.textContent=p.name+' — PLACE ORB';
-  el.style.borderColor=p.c;
-  el.style.color=p.c;
-  el.style.background=`rgba(${p.rgb},0.08)`;
+  el.textContent=`${p.name}'s Turn`;
+  el.style.background=p.c;
   void el.offsetWidth;
   el.className='on';
   clearTimeout(_tt);
-  _tt=setTimeout(()=>el.classList.remove('on'),1700);
+  _tt=setTimeout(()=>el.classList.remove('on'),1500);
 }
 
-// ── Click / tap ───────────────────────────────────────
 async function tap(r,c){
   if(busy||over)return;
   const cell=G[r][c];
   if(cell.o>=0&&cell.o!==cur)return;
 
-  busy=true;
-  sfxPlace();
+  busy=true; sfxPlace();
   cell.o=cur; cell.n++; moves[cur]++;
   drawCell(r,c);
   await wait(DELAY_PLACE);
@@ -729,7 +512,6 @@ async function tap(r,c){
   busy=false;
 }
 
-// ── BFS chain reaction ────────────────────────────────
 async function chain(sr,sc){
   const q=[];
   if(G[sr][sc].n>=cm(sr,sc))q.push([sr,sc]);
@@ -758,32 +540,26 @@ async function chain(sr,sc){
     for(const[nr,nc]of nb(r,c)){
       if(G[nr][nc].n>=cm(nr,nc))q.push([nr,nc]);
     }
-    updateRail();
+    updateStat();
   }
 }
 
-// ── Win check ─────────────────────────────────────────
 function winCheck(){
   if(moves.some(m=>m===0))return false;
   const alive=new Set(G.flat().filter(c=>c.o>=0).map(c=>c.o));
   if(alive.size===1){ endGame([...alive][0]); return true; }
 
   const surv=[];
-  for(let i=0;i<nP;i++){
-    if(G.flat().some(c=>c.o===i)||moves[i]===0)surv.push(i);
-  }
+  for(let i=0;i<nP;i++){ if(G.flat().some(c=>c.o===i)||moves[i]===0)surv.push(i); }
   if(surv.length===1){ endGame(surv[0]); return true; }
   return false;
 }
 
 function endGame(pi){
-  over=true;
-  sfxWin();
-  CG.gpStop();
-  setTimeout(()=>showWin(pi),450);
+  over=true; sfxWin(); CG.gpStop();
+  setTimeout(()=>showWin(pi),500);
 }
 
-// ── Advance turn ──────────────────────────────────────
 function advTurn(){
   let next=(cur+1)%nP;
   for(let t=0;t<nP;t++){
@@ -791,116 +567,68 @@ function advTurn(){
     if(!elim)break;
     next=(next+1)%nP;
   }
-  cur=next; updateRail(); turnTag();
+  cur=next; updateStat(); turnTag();
 }
 
-// ── Win screen ────────────────────────────────────────
 function showWin(pi){
   const p=P[pi];
-  const badge=document.getElementById('win-badge');
-  const name =document.getElementById('win-name');
-  badge.textContent=p.sh;
-  badge.style.borderColor=badge.style.color=p.c;
-  name.textContent=p.name;
-  name.style.color=p.c;
-  confetti(p.c, p.rgb);
+  const name=document.getElementById('win-name');
+  name.textContent=p.name; name.style.color=p.c;
+  confetti(p.c);
   showScr('win');
 }
 
-// ── Confetti ──────────────────────────────────────────
-function confetti(mc, mrgb){
-  const cols=[mc,'#C95555','#4A8EC8','#5AA96A','#C4973A','#F0E6D0','#8B3A3A'];
-  for(let i=0;i<65;i++){
+function confetti(mc){
+  const cols=[mc,'#B83232','#5E7A8A','#4A7C59','#D98C2E'];
+  for(let i=0;i<50;i++){
     const e=document.createElement('div');
     e.className='cf';
-    e.style.cssText=`left:${Math.random()*100}vw;top:-10px;`
-      +`width:${6+Math.random()*8}px;height:${8+Math.random()*12}px;`
+    const sz=8+Math.random()*6;
+    e.style.cssText=`left:${Math.random()*100}vw;top:-20px;width:${sz}px;height:${sz}px;`
       +`background:${cols[Math.floor(Math.random()*cols.length)]};`
-      +`animation-delay:${Math.random()*2}s;`
-      +`animation-duration:${3.5+Math.random()*3}s;`;
+      +`animation-delay:${Math.random()*1.5}s;animation-duration:${3+Math.random()*2}s;`;
     document.body.appendChild(e);
-    setTimeout(()=>e.remove(),7500);
+    setTimeout(()=>e.remove(),5500);
   }
 }
 
-// ── Start game ────────────────────────────────────────
 function startGame(){
   nP=sel; cur=0; moves=Array(nP).fill(0); over=false; busy=false;
-  initG();
-  showScr('game');
-  buildGrid();
-  updateRail();
-  turnTag();
-  CG.gpStart();
+  initG(); showScr('game'); buildGrid(); updateStat(); turnTag(); CG.gpStart();
 }
 
-// ── Loading ───────────────────────────────────────────
 async function boot(){
   CG.loadStart();
-  const bar=document.getElementById('ld-bar');
-  const msg=document.getElementById('ld-msg');
-  const steps=[
-    ['INIT SDK...',         20, 400],
-    ['LOAD FONTS...',       55, 250],
-    ['BUILD ENGINE...',     80, 200],
-    ['READY',              100, 150],
-  ];
-  for(const[m,p,t]of steps){
-    msg.textContent=m; bar.style.width=p+'%';
-    await wait(t);
-  }
+  const bar=document.getElementById('ld-bar'), msg=document.getElementById('ld-msg');
+  const steps=[ ['INIT SDK',25,300], ['LOAD ASSETS',60,200], ['READY',100,100] ];
+  for(const[m,p,t]of steps){ msg.textContent=m; bar.style.width=p+'%'; await wait(t); }
   await document.fonts.ready;
-  CG.loadStop();
-  hide('loading');
-  showScr('menu');
+  CG.loadStop(); hide('loading'); showScr('menu');
 }
 
-// ── Event bindings ────────────────────────────────────
-document.querySelectorAll('.cnt-btn').forEach(btn=>{
+document.querySelectorAll('.cap-btn').forEach(btn=>{
   btn.addEventListener('click',()=>{
-    document.querySelectorAll('.cnt-btn').forEach(b=>b.classList.remove('sel'));
-    btn.classList.add('sel');
-    sel=parseInt(btn.dataset.n);
+    document.querySelectorAll('.cap-btn').forEach(b=>b.classList.remove('sel'));
+    btn.classList.add('sel'); sel=parseInt(btn.dataset.n);
   });
 });
 
 document.getElementById('start-btn').addEventListener('click', startGame);
-
-document.getElementById('quit-btn').addEventListener('click',()=>{
-  CG.gpStop();
-  showScr('menu');
-});
-
+document.getElementById('quit-btn').addEventListener('click',()=>{ CG.gpStop(); showScr('menu'); });
 document.getElementById('again-btn').addEventListener('click', async()=>{
-  await CG.midAd();
-  resumeAudio();
-  startGame();
+  await CG.midAd(); resumeAudio(); startGame();
 });
-
 document.getElementById('menu-btn').addEventListener('click',()=>showScr('menu'));
-
 document.getElementById('snd-btn').addEventListener('click',()=>{
   muted=!muted;
   document.getElementById('snd-btn').textContent=muted?'🔇':'🔊';
-  document.getElementById('snd-btn').title=muted?'Sound off':'Sound on';
   resumeAudio();
 });
 
-// Resize
-window.addEventListener('resize',()=>{
-  if(document.getElementById('game').classList.contains('on'))buildGrid();
-});
-
-// Page visibility: suspend audio during ad/tab switch
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)pauseAudio();
-  else resumeAudio();
-});
-
-// Prevent context menu on long press (mobile)
+window.addEventListener('resize',()=>{ if(document.getElementById('game').classList.contains('on'))buildGrid(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden)pauseAudio(); else resumeAudio(); });
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
-// ── Boot ─────────────────────────────────────────────
 CG.init().then(boot);
 </script>
 </body>
