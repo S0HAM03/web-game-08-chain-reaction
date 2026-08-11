@@ -357,28 +357,147 @@ function nb(r,c){
 }
 function cel(r,c){ return document.querySelector(`[data-r="${r}"][data-c="${c}"]`); }
 
-let _ac=null;
+let _ac=null, _bgmGain=null, _bgmOscs=[];
 function ac(){ return _ac||=new(window.AudioContext||window.webkitAudioContext)(); }
-function pauseAudio(){ try{ _ac?.suspend(); }catch(e){} }
-function resumeAudio(){ if(!muted){ try{ ac().resume(); }catch(e){} } }
 
-function beep(f,t,v,d,f2){
-  if(muted)return;
-  try{
-    const ctx=ac(); ctx.resume();
-    const o=ctx.createOscillator(), g=ctx.createGain();
-    o.type=t||'sine';
-    o.frequency.setValueAtTime(f,ctx.currentTime);
-    if(f2)o.frequency.exponentialRampToValueAtTime(f2,ctx.currentTime+d);
-    g.gain.setValueAtTime(v,ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+d);
-    o.connect(g);g.connect(ctx.destination);
-    o.start();o.stop(ctx.currentTime+d);
-  }catch(e){}
+function initBGM() {
+  const ctx = ac();
+  if (_bgmGain) return;
+  _bgmGain = ctx.createGain();
+  _bgmGain.gain.value = muted ? 0 : 0.15;
+  
+  // Create an evolving ambient drone using 3 detuned sine waves
+  const freqs = [55, 110.05, 165.1]; // Low A notes
+  freqs.forEach((f, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = i === 0 ? 'triangle' : 'sine';
+    osc.frequency.value = f;
+    
+    // Slow LFO for volume pulsing
+    const lfo = ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.1 + (i * 0.05); // Very slow
+    
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 0.5;
+    lfo.connect(lfoGain.gain);
+    
+    const oscGain = ctx.createGain();
+    oscGain.gain.value = 0.5;
+    lfoGain.connect(oscGain.gain); // apply LFO to osc volume
+    
+    // Filter to keep it muffled and ambient
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 400 + (i * 100);
+    
+    osc.connect(oscGain);
+    oscGain.connect(filter);
+    filter.connect(_bgmGain);
+    
+    osc.start();
+    lfo.start();
+    _bgmOscs.push({osc, lfo});
+  });
+  
+  _bgmGain.connect(ctx.destination);
 }
-const sfxPlace=()=>beep(800,'sine',0.03,0.1,1200);
-const sfxBang=()=>beep(100,'sawtooth',0.04,0.25,40);
-const sfxWin=()=>[523.25, 659.25, 783.99, 1046.50].forEach((f,i)=>setTimeout(()=>beep(f,'sine',0.06,0.4),i*150));
+
+function pauseAudio(){ try{ _ac?.suspend(); }catch(e){} }
+function resumeAudio(){ 
+  if(!muted){ 
+    try{ 
+      ac().resume(); 
+      if(!_bgmGain) initBGM();
+      if(_bgmGain) _bgmGain.gain.setTargetAtTime(0.15, ac().currentTime, 0.5);
+    }catch(e){} 
+  } else {
+    if(_bgmGain) _bgmGain.gain.setTargetAtTime(0, ac().currentTime, 0.5);
+  }
+}
+
+// Satisfying glassy "clink/pop" for placing atoms
+const sfxPlace = () => {
+  if (muted) return;
+  const ctx = ac(); ctx.resume();
+  const t = ctx.currentTime;
+  
+  // High pitch sine for glassy sound
+  const osc = ctx.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(1200, t);
+  osc.frequency.exponentialRampToValueAtTime(600, t + 0.1);
+  
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.1, t + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t); osc.stop(t + 0.1);
+};
+
+// Deep, satisfying bass "thud" with a high crackle for fusion
+const sfxBang = () => {
+  if (muted) return;
+  const ctx = ac(); ctx.resume();
+  const t = ctx.currentTime;
+  
+  // 1. Bass sweep (kick drum effect)
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(150, t);
+  osc.frequency.exponentialRampToValueAtTime(20, t + 0.3);
+  
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.3, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  
+  // 2. White noise burst for the explosion crackle
+  const bufferSize = ctx.sampleRate * 0.2; 
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  
+  const noiseFilter = ctx.createBiquadFilter();
+  noiseFilter.type = 'highpass';
+  noiseFilter.frequency.value = 1000;
+  
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(0.1, t);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  
+  osc.connect(gain); gain.connect(ctx.destination);
+  noise.connect(noiseFilter); noiseFilter.connect(noiseGain); noiseGain.connect(ctx.destination);
+  
+  osc.start(t); osc.stop(t + 0.3);
+  noise.start(t); noise.stop(t + 0.2);
+};
+
+// Lush, resolving synth chord for winning
+const sfxWin = () => {
+  if (muted) return;
+  const ctx = ac(); ctx.resume();
+  const t = ctx.currentTime;
+  
+  const chord = [220, 277.18, 329.63, 440]; // A major chord
+  chord.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.1, t + 0.1 + (i*0.05));
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 2.5);
+    
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + 2.5);
+  });
+};
 
 function showScr(id){
   ['menu','game','win'].forEach(s=>{
